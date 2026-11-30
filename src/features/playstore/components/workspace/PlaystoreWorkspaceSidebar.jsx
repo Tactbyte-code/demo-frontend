@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -33,6 +32,27 @@ const labelClass = (collapsed) =>
         ? "opacity-0 pointer-events-none"
         : "opacity-100 delay-100"
     }`;
+
+// Collapses the label's width too (not just its opacity),
+// so it cannot push the icon off-centre when the sidebar is collapsed.
+const collapsibleLabelClass = (collapsed) =>
+    `overflow-hidden whitespace-nowrap transition-all duration-200 ${collapsed
+        ? "max-w-0 opacity-0 pointer-events-none"
+        : "max-w-[200px] opacity-100 delay-100"
+    }`;
+
+const otherWorkspaces = [
+    {
+        title: "Reddit Analysis",
+        href: "/reddit",
+        icon: MessageCircle,
+    },
+    {
+        title: "Validate Idea",
+        href: "/validate-idea",
+        icon: Lightbulb,
+    },
+];
 
 function GooglePlayIcon({ className = "h-7 w-7" }) {
     return (
@@ -291,27 +311,21 @@ export default function PlaystoreWorkspaceSidebar({
 
                             {/* Other Workspaces */}
                             <div>
-                                <p
-                                    className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#B9DCC2]/45 ${labelClass(collapsed)}`}
-                                    aria-hidden={collapsed}
-                                >
-                                    Other Workspaces
-                                </p>
+                                {/* Fixed-height heading wrapper: identical height in both states */}
+                                <div className="mb-2 flex h-4 items-center">
+                                    {collapsed ? (
+                                        <div className="mx-auto h-px w-6 bg-white/15" />
+                                    ) : (
+                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-[#B9DCC2]/45 whitespace-nowrap">
+                                            Other Workspaces
+                                        </p>
+                                    )}
+                                </div>
 
-                                <nav className="flex flex-col gap-1">
-                                    {[
-                                        {
-                                            title: "Reddit Analysis",
-                                            href: "/reddit",
-                                            icon: MessageCircle,
-                                        },
-                                        {
-                                            title: "Validate Idea",
-                                            href: "/validate-idea",
-                                            icon: Lightbulb,
-                                        },
-                                    ].map((item) => {
+                                <nav className="flex flex-col gap-1.5">
+                                    {otherWorkspaces.map((item) => {
                                         const Icon = item.icon;
+
                                         const isActive =
                                             pathname === item.href ||
                                             pathname.startsWith(`${item.href}/`);
@@ -322,20 +336,30 @@ export default function PlaystoreWorkspaceSidebar({
                                                 href={item.href}
                                                 onClick={() => setMobileOpen(false)}
                                                 title={collapsed ? item.title : undefined}
-                                                className={`flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-md border px-[14px] py-2.5 text-sm font-medium transition-all duration-200 ${isActive
-                                                    ? "border-white/15 bg-white/10 text-white"
-                                                    : "border-transparent text-[#B9DCC2]/70 hover:border-white/10 hover:bg-white/5 hover:text-white"
-                                                    } ${collapsed ? "justify-center px-0" : ""}`}
+                                                aria-label={item.title}
+                                                className={`group relative flex h-11 items-center overflow-hidden rounded-lg border text-sm font-medium transition-colors duration-200 ${collapsed
+                                                    ? "mx-auto w-11 justify-center gap-0 px-0"
+                                                    : "w-full min-w-0 gap-3 px-[14px]"
+                                                    } ${isActive
+                                                        ? "border-[#34A853]/30 bg-[#34A853]/15 text-white"
+                                                        : "border-transparent text-[#B9DCC2]/70 hover:border-white/10 hover:bg-white/5 hover:text-white"
+                                                    }`}
                                             >
+                                                {/* Active indicator bar */}
+                                                {isActive && (
+                                                    <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#34A853]" />
+                                                )}
+
                                                 <Icon
-                                                    size={17}
+                                                    size={18}
                                                     strokeWidth={1.8}
-                                                    className="shrink-0"
+                                                    className={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${isActive ? "text-[#5BD07D]" : ""
+                                                        }`}
                                                 />
 
                                                 <span
                                                     aria-hidden={collapsed}
-                                                    className={labelClass(collapsed)}
+                                                    className={collapsibleLabelClass(collapsed)}
                                                 >
                                                     {item.title}
                                                 </span>
@@ -350,14 +374,15 @@ export default function PlaystoreWorkspaceSidebar({
                                 href="/playstore"
                                 onClick={() => setMobileOpen(false)}
                                 title={collapsed ? "Start New Analysis" : undefined}
-                                className={`flex items-center justify-center gap-2.5 rounded-md bg-gradient-to-r from-[#188038] to-[#34A853] px-3 py-3 text-sm font-semibold text-white shadow-md shadow-green-950/20 transition-all hover:brightness-110 ${collapsed ? "px-0" : ""
+                                aria-label="Start New Analysis"
+                                className={`flex h-11 items-center justify-center rounded-md bg-gradient-to-r from-[#188038] to-[#34A853] text-sm font-semibold text-white shadow-md shadow-green-950/20 transition-all hover:brightness-110 ${collapsed ? "gap-0 px-0" : "gap-2.5 px-3"
                                     }`}
                             >
                                 <Plus size={18} strokeWidth={2.5} className="shrink-0" />
 
                                 <span
                                     aria-hidden={collapsed}
-                                    className={labelClass(collapsed)}
+                                    className={collapsibleLabelClass(collapsed)}
                                 >
                                     Start New Analysis
                                 </span>
@@ -368,12 +393,16 @@ export default function PlaystoreWorkspaceSidebar({
 
                             {/* Play Store Menu */}
                             <div>
-                                <p
-                                    className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#B9DCC2]/45 ${labelClass(collapsed)}`}
-                                    aria-hidden={collapsed}
-                                >
-                                    Play Store
-                                </p>
+                                {/* Fixed-height heading wrapper: identical height in both states */}
+                                <div className="mb-2 flex h-4 items-center">
+                                    {collapsed ? (
+                                        <div className="mx-auto h-px w-6 bg-white/15" />
+                                    ) : (
+                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-[#B9DCC2]/45 whitespace-nowrap">
+                                            Play Store
+                                        </p>
+                                    )}
+                                </div>
 
                                 <nav className="flex flex-col gap-2">
                                     {renderMenuItems()}
