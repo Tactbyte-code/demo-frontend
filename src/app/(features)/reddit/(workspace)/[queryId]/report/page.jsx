@@ -20,6 +20,7 @@ import {
 import { RSTATUS } from "@/utils/reddit/status";
 import { useAuthStore } from "@/store/authStore";
 import { useCreditStore } from "@/store/useCreditStore";
+import PrintableRedditReport from "@/features/reddit/components/workspace/analysis/pdf/PrintableRedditReport";
 
 // ── Config ────────────────────────────────────────────────────────────────
 const TABS = [
@@ -643,6 +644,13 @@ export default function RedditReportPage() {
 
     return (
         <div className="mx-auto w-full max-w-full px-8 py-8">
+            <PrintableRedditReport
+                summary={summary}
+                sources={sources}
+                query={queryData?.search_query || queryData?.query || summary.search_query}
+                queryId={queryId}
+            />
+
             {/* Hero */}
             <div className="overflow-hidden rounded-lg border border-orange-100/80 bg-white shadow-[0_16px_60px_rgba(255,69,0,0.10)]">
                 <div className="h-1.5 w-full bg-linear-to-r from-[#FF4500] via-[#FF6A33] to-[#FFA24D]" />
