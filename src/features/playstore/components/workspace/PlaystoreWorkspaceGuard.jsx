@@ -1,28 +1,22 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 
 export default function PlaystoreWorkspaceGuard({ children }) {
     const router = useRouter();
-    const pathname = usePathname();
 
     const user = useAuthStore((state) => state.user);
     const loading = useAuthStore((state) => state.loading);
 
-    // Only the report page requires authentication.
-    const isProtectedRoute = /^\/playstore\/analysis\/[^/]+\/report$/.test(pathname);
-
     useEffect(() => {
-        if (loading) return;
-
-        if (!user && isProtectedRoute) {
-            router.replace("/playstore/analysis");
+        if (!loading && !user) {
+            router.replace("/playstore");
         }
-    }, [user, loading, isProtectedRoute, router]);
+    }, [user, loading, router]);
 
-    // Show only a loading spinner while authentication is resolving.
+    // Wait until authentication is resolved.
     if (loading) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-white">
@@ -31,8 +25,8 @@ export default function PlaystoreWorkspaceGuard({ children }) {
         );
     }
 
-    // Prevent protected content from briefly appearing before redirect.
-    if (!user && isProtectedRoute) return null;
+    // Prevent workspace content from flashing before redirect.
+    if (!user) return null;
 
     return children;
 }

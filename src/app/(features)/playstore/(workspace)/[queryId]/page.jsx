@@ -37,7 +37,7 @@ import {
   normalizeStatus,
 } from "@/utils/playstore/status";
 
-const reportPath = (queryId) => `/playstore/analysis/${queryId}/report`;
+const reportPath = (queryId) => `/playstore/${queryId}/report`;
 
 // Play Store green
 const GREEN = "#01875F";

@@ -564,7 +564,7 @@ export default function RedditReportPage() {
     const authLoading = useAuthStore((s) => s.loading);
     const getCredits = useCreditStore((s) => s.getCredits);
 
-    const analysisPath = `/reddit/analysis/${queryId}`;
+    const analysisPath = `/reddit/${queryId}`;
 
     const { data: queryData, isLoading: queryLoading } = useRedditQueryStatus(queryId);
     const isCompleted = queryData?.status === RSTATUS.COMPLETED;
@@ -632,7 +632,7 @@ export default function RedditReportPage() {
             <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
                 <p className="text-sm font-medium text-rose-600">We couldn&apos;t load this report.</p>
                 <button
-                    onClick={() => router.push("/reddit/analysis")}
+                    onClick={() => router.push("/reddit")}
                     className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-orange-300"
                 >
                     <ArrowLeft size={16} /> Back
@@ -643,13 +643,6 @@ export default function RedditReportPage() {
 
     return (
         <div className="mx-auto w-full max-w-full px-8 py-8">
-            <button
-                onClick={() => router.push("/reddit")}
-                className="mb-5 flex cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors hover:text-[#FF4500]"
-            >
-                <ArrowLeft className="h-3.5 w-3.5" /> Back
-            </button>
-
             {/* Hero */}
             <div className="overflow-hidden rounded-lg border border-orange-100/80 bg-white shadow-[0_16px_60px_rgba(255,69,0,0.10)]">
                 <div className="h-1.5 w-full bg-linear-to-r from-[#FF4500] via-[#FF6A33] to-[#FFA24D]" />

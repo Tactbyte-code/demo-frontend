@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import WorkspaceSidebar from "@/features/reddit/components/workspace/WorkspaceSidebar";
+import WorkspaceSidebar from "@/features/reddit/components/workspace/RedditWorkspaceSidebar";
 import WorkspaceGuard from "@/features/reddit/components/workspace/WorkspaceGuard";
 import WorkspaceTopbar from "@/features/reddit/components/workspace/WorkspaceTopbar";
 import { motion } from "framer-motion";
