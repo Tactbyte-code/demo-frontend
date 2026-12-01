@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,27 +18,29 @@ import {
     Smartphone,
     Lightbulb,
     Plus,
+    Search,
+    ArrowUpDown,
+    MessageSquareText,
+    XCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/store/authStore";
-import { workspaceMenu } from "@/utils/reddit/workspaceMenu";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import WorkspaceCreditCard from "@/components/shared/WorkspaceCreditCard";
 import { useCreditStore } from "@/store/useCreditStore";
 import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
+import { useGetQueries } from "@/features/reddit/hooks/useGetQueries";
 
 const labelClass = (collapsed) =>
     `overflow-hidden whitespace-nowrap transition-opacity duration-200 ${collapsed
-        ? "opacity-0 pointer-events-none"
+        ? "pointer-events-none opacity-0"
         : "opacity-100 delay-100"
     }`;
 
-// Collapses the label's width too (not just its opacity),
-// so it cannot push the icon off-centre when the sidebar is collapsed.
 const collapsibleLabelClass = (collapsed) =>
     `overflow-hidden whitespace-nowrap transition-all duration-200 ${collapsed
-        ? "max-w-0 opacity-0 pointer-events-none"
+        ? "pointer-events-none max-w-0 opacity-0"
         : "max-w-[200px] opacity-100 delay-100"
     }`;
 
@@ -54,6 +57,13 @@ const otherWorkspaces = [
     },
 ];
 
+const sortOptions = [
+    { value: "name-asc", label: "Name (A-Z)" },
+    { value: "name-desc", label: "Name (Z-A)" },
+    { value: "recent", label: "Most recent" },
+    { value: "oldest", label: "Oldest first" },
+];
+
 export default function RedditWorkspaceSidebar({
     collapsed,
     onToggle,
@@ -62,11 +72,7 @@ export default function RedditWorkspaceSidebar({
     const pathname = usePathname();
     const router = useRouter();
 
-    // Backend application user
     const user = useAuthStore((state) => state.user);
-
-    // Firebase user is kept separately
-    const firebaseUser = useAuthStore((state) => state.firebaseUser);
 
     const loading = useAuthStore((state) => state.loading);
     const clearAuth = useAuthStore((state) => state.clearAuth);
@@ -77,48 +83,67 @@ export default function RedditWorkspaceSidebar({
     const [showCreditPurchaseModal, setShowCreditPurchaseModal] =
         useState(false);
 
-    const menuItems = loading
-        ? []
-        : user
-            ? workspaceMenu.authenticated
-            : workspaceMenu.guest;
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [sortOrder, setSortOrder] = useState("recent");
+    const [sortMenuOpen, setSortMenuOpen] = useState(false);
 
-    const renderMenuItems = () =>
-        menuItems.map((item) => {
-            const Icon = item.icon;
+    const userId = user?.id;
 
-            const isActive =
-                pathname === item.href ||
-                pathname.startsWith(`${item.href}/`);
+    const {
+        data: queriesData,
+        isLoading: isQueriesLoading,
+    } = useGetQueries(userId, {
+        enabled: !!userId,
+    });
 
-            return (
-                <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.title : undefined}
-                    className={`flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-md px-[15px] py-3 text-sm font-medium transition-all duration-200 ${isActive
-                        ? "bg-gradient-to-r from-[#B8320A] to-[#D13A0B] text-white shadow-lg shadow-[0_4px_14px_rgba(184,50,10,0.22)]"
-                        : "text-orange-100/80 hover:bg-[#FF4500]/10 hover:text-white"
-                        }`}
-                >
-                    {Icon && (
-                        <Icon
-                            size={17}
-                            strokeWidth={2}
-                            className="shrink-0"
-                        />
-                    )}
+    const queries = useMemo(() => {
+        if (Array.isArray(queriesData)) {
+            return queriesData;
+        }
 
-                    <span
-                        aria-hidden={collapsed}
-                        className={labelClass(collapsed)}
-                    >
-                        {item.title}
-                    </span>
-                </Link>
-            );
+        if (Array.isArray(queriesData?.data)) {
+            return queriesData.data;
+        }
+
+        if (Array.isArray(queriesData?.queries)) {
+            return queriesData.queries;
+        }
+
+        return [];
+    }, [queriesData]);
+
+    const activeQueryId = pathname.match(
+        /^\/reddit\/([^/]+)/
+    )?.[1];
+
+    const filteredQueries = useMemo(() => {
+        const normalizedSearch = searchTerm.trim().toLowerCase();
+
+        const filtered = queries.filter((item) =>
+            item.query?.toLowerCase().includes(normalizedSearch)
+        );
+
+        return [...filtered].sort((a, b) => {
+            const dateA = new Date(a.created_at).getTime() || 0;
+            const dateB = new Date(b.created_at).getTime() || 0;
+
+            switch (sortOrder) {
+                case "name-asc":
+                    return (a.query || "").localeCompare(b.query || "");
+
+                case "name-desc":
+                    return (b.query || "").localeCompare(a.query || "");
+
+                case "oldest":
+                    return dateA - dateB;
+
+                case "recent":
+                default:
+                    return dateB - dateA;
+            }
         });
+    }, [queries, searchTerm, sortOrder]);
 
     const handleLogout = async () => {
         try {
@@ -126,10 +151,7 @@ export default function RedditWorkspaceSidebar({
 
             await signOut(auth);
 
-            // Clear application auth state
             clearAuth();
-
-            // Reset shared credit state
             useCreditStore.getState().resetCredits();
 
             setUserMenuOpen(false);
@@ -143,17 +165,48 @@ export default function RedditWorkspaceSidebar({
         }
     };
 
-    // Backend User model fields
     const userName =
         user?.display_name ||
         user?.full_name ||
         "My Account";
 
     const userEmail = user?.email || "";
-
     const userPhoto = user?.photo_url || null;
-
     const userInitial = userName.charAt(0).toUpperCase();
+
+    const formatQueryDate = (value) => {
+        if (!value) return "";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) return "";
+
+        return date.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+        });
+    };
+
+    const handleSortChange = (value) => {
+        setSortOrder(value);
+        setSortMenuOpen(false);
+    };
+
+    const handleSearchToggle = () => {
+        setSearchOpen((previous) => {
+            if (previous) {
+                setSearchTerm("");
+            }
+
+            return !previous;
+        });
+
+        setSortMenuOpen(false);
+    };
+
+    const activeSortLabel =
+        sortOptions.find((option) => option.value === sortOrder)?.label ||
+        "Most recent";
 
     return (
         <>
@@ -267,22 +320,21 @@ export default function RedditWorkspaceSidebar({
                 </div>
 
                 {/* Navigation */}
-                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2">
                     {loading ? (
                         <div className="flex justify-center px-2 py-3 text-orange-100/70">
                             <Loader2 size={18} className="animate-spin" />
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-5">
+                        <div className="flex min-h-0 flex-1 flex-col gap-3">
 
                             {/* Other Workspaces */}
-                            <div>
-                                {/* Fixed-height heading wrapper: identical height in both states */}
-                                <div className="mb-2 flex h-4 items-center">
+                            <div className="shrink-0">
+                                <div className="mb-2 flex h-5 items-center">
                                     {collapsed ? (
                                         <div className="mx-auto h-px w-6 bg-white/15" />
                                     ) : (
-                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-orange-100/45 whitespace-nowrap">
+                                        <p className="px-3 text-[11px] font-semibold uppercase leading-none tracking-widest whitespace-nowrap text-orange-100">
                                             Other Workspaces
                                         </p>
                                     )}
@@ -311,7 +363,6 @@ export default function RedditWorkspaceSidebar({
                                                         : "border-transparent text-orange-100/55 hover:border-white/10 hover:bg-white/5 hover:text-white"
                                                     }`}
                                             >
-                                                {/* Active indicator bar */}
                                                 {isActive && (
                                                     <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#FF6A33]" />
                                                 )}
@@ -341,7 +392,7 @@ export default function RedditWorkspaceSidebar({
                                 onClick={() => setMobileOpen(false)}
                                 title={collapsed ? "Start New Analysis" : undefined}
                                 aria-label="Start New Analysis"
-                                className={`flex h-11 items-center justify-center rounded-md bg-gradient-to-r from-[#B8320A] to-[#D13A0B] text-sm font-semibold text-white shadow-md shadow-orange-950/20 transition-all hover:brightness-110 ${collapsed ? "gap-0 px-0" : "gap-2.5 px-3"
+                                className={`flex h-11 shrink-0 items-center justify-center rounded-md bg-linear-to-r from-[#B8320A] to-[#D13A0B] text-sm font-semibold text-white shadow-md shadow-orange-950/20 transition-all hover:brightness-110 ${collapsed ? "gap-0 px-0" : "gap-2.5 px-3"
                                     }`}
                             >
                                 <Plus
@@ -359,36 +410,247 @@ export default function RedditWorkspaceSidebar({
                             </Link>
 
                             {/* Divider */}
-                            <div className="border-t border-white/10" />
+                            <div className="shrink-0 border-t border-white/10" />
 
-                            {/* Reddit Menu */}
-                            <div>
-                                {/* Fixed-height heading wrapper: identical height in both states */}
-                                <div className="mb-2 flex h-4 items-center">
+                            {/* My Analyses */}
+                            <div className="flex min-h-0 flex-1 flex-col">
+                                {/* Section Header */}
+                                <div className="mb-3 flex h-8 shrink-0 items-center justify-between gap-1">
                                     {collapsed ? (
-                                        <div className="mx-auto h-px w-6 bg-white/15" />
+                                        <div
+                                            className="mx-auto flex h-8 w-8 items-center justify-center text-orange-100/65"
+                                            title={`My Analyses (${queries.length})`}
+                                        >
+                                            <MessageSquareText size={18} />
+                                        </div>
                                     ) : (
-                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-orange-100/45 whitespace-nowrap">
-                                            Reddit
-                                        </p>
+                                        <>
+                                            <div className="flex min-w-0 items-center gap-2 px-2">
+                                                <p className="truncate text-[11px] font-semibold uppercase leading-none tracking-widest text-orange-100">
+                                                    My Analyses
+                                                </p>
+
+                                                <span className="flex h-5 min-w-5 items-center justify-center rounded-sm bg-white/10 px-1.5 text-[10px] font-semibold tabular-nums text-orange-100/75">
+                                                    {queries.length}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex shrink-0 items-center gap-0.5">
+                                                {/* Sort Dropdown */}
+                                                <div className="relative">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setSortMenuOpen((prev) => !prev);
+                                                            setSearchOpen(false);
+                                                            setSearchTerm("");
+                                                        }}
+                                                        title={`Sort: ${activeSortLabel}`}
+                                                        aria-label="Sort analyses"
+                                                        aria-expanded={sortMenuOpen}
+                                                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${sortMenuOpen
+                                                            ? "bg-white/10 text-white"
+                                                            : "text-orange-100/55 hover:bg-white/10 hover:text-white"
+                                                            }`}
+                                                    >
+                                                        <ArrowUpDown size={14} />
+                                                    </button>
+
+                                                    <AnimatePresence>
+                                                        {sortMenuOpen && (
+                                                            <motion.div
+                                                                initial={{
+                                                                    opacity: 0,
+                                                                    y: -5,
+                                                                    scale: 0.97,
+                                                                }}
+                                                                animate={{
+                                                                    opacity: 1,
+                                                                    y: 0,
+                                                                    scale: 1,
+                                                                }}
+                                                                exit={{
+                                                                    opacity: 0,
+                                                                    y: -5,
+                                                                    scale: 0.97,
+                                                                }}
+                                                                transition={{ duration: 0.14 }}
+                                                                className="absolute right-0 top-full z-[60] mt-2 w-44 overflow-hidden rounded-lg border border-[#593329] bg-[#35221D] p-1.5 shadow-xl"
+                                                            >
+                                                                <p className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-orange-100/40">
+                                                                    Sort by
+                                                                </p>
+
+                                                                {sortOptions.map((option) => (
+                                                                    <button
+                                                                        key={option.value}
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            handleSortChange(option.value)
+                                                                        }
+                                                                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${sortOrder === option.value
+                                                                            ? "bg-[#FF4500]/15 font-semibold text-[#FF8A50]"
+                                                                            : "text-orange-50/75 hover:bg-white/5 hover:text-white"
+                                                                            }`}
+                                                                    >
+                                                                        {option.label}
+
+                                                                        {sortOrder === option.value && (
+                                                                            <span className="h-1.5 w-1.5 rounded-full bg-[#FF8A50]" />
+                                                                        )}
+                                                                    </button>
+                                                                ))}
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
+                                                </div>
+
+                                                {/* Search Toggle */}
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSearchToggle}
+                                                    title={searchOpen ? "Close search" : "Search analyses"}
+                                                    aria-label={searchOpen ? "Close search" : "Search analyses"}
+                                                    className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${searchOpen
+                                                        ? "bg-[#FF4500]/20 text-[#FF8A50]"
+                                                        : "text-orange-100/55 hover:bg-white/10 hover:text-white"
+                                                        }`}
+                                                >
+                                                    {searchOpen ? (
+                                                        <X size={14} />
+                                                    ) : (
+                                                        <Search size={14} />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </>
                                     )}
                                 </div>
 
-                                <nav className="flex flex-col gap-2">
-                                    {renderMenuItems()}
+                                {/* Search Input */}
+                                <div
+                                    className={`grid shrink-0 overflow-hidden transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${searchOpen && !collapsed
+                                        ? "mb-2 grid-rows-[1fr] opacity-100"
+                                        : "mb-0 grid-rows-[0fr] opacity-0 pointer-events-none"
+                                        }`}
+                                    aria-hidden={!searchOpen || collapsed}
+                                >
+                                    <div className="min-h-0 overflow-hidden">
+                                        <div className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 focus-within:border-[#FF4500]/50">
+                                            <Search
+                                                size={14}
+                                                className="shrink-0 text-orange-100/40"
+                                            />
+
+                                            <input
+                                                type="text"
+                                                value={searchTerm}
+                                                onChange={(event) =>
+                                                    setSearchTerm(event.target.value)
+                                                }
+                                                placeholder="Search analyses..."
+                                                tabIndex={searchOpen && !collapsed ? 0 : -1}
+                                                className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-orange-100/35"
+                                            />
+
+                                            {searchTerm && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSearchTerm("")}
+                                                    tabIndex={searchOpen && !collapsed ? 0 : -1}
+                                                    className="shrink-0 text-orange-100/45 hover:text-white"
+                                                    aria-label="Clear search"
+                                                >
+                                                    <XCircle size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Query History */}
+                                <nav className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden">
+                                    {isQueriesLoading ? (
+                                        <div className="flex justify-center py-5">
+                                            <Loader2
+                                                size={17}
+                                                className="animate-spin text-orange-100/50"
+                                            />
+                                        </div>
+                                    ) : !user ? (
+                                        !collapsed && (
+                                            <p className="px-3 py-4 text-center text-xs leading-relaxed text-orange-100/40">
+                                                Sign in to view your analyses.
+                                            </p>
+                                        )
+                                    ) : filteredQueries.length === 0 ? (
+                                        !collapsed && (
+                                            <p className="px-3 py-4 text-center text-xs leading-relaxed text-orange-100/40">
+                                                {searchTerm.trim()
+                                                    ? "No matching analyses found."
+                                                    : "Your analyses will appear here."}
+                                            </p>
+                                        )
+                                    ) : (
+                                        filteredQueries.map((item) => {
+                                            const isActive =
+                                                activeQueryId === item.id;
+
+                                            return (
+                                                <Link
+                                                    key={item.id}
+                                                    href={`/reddit/${item.id}/report`}
+                                                    onClick={() => setMobileOpen(false)}
+                                                    title={collapsed ? item.query : undefined}
+                                                    aria-label={item.query}
+                                                    className={`group relative flex min-h-10 shrink-0 items-center overflow-hidden rounded-lg border text-left transition-colors duration-200 ${collapsed
+                                                        ? "mx-auto h-10 w-10 justify-center px-0"
+                                                        : "w-full gap-2.5 px-3 py-2"
+                                                        } ${isActive
+                                                            ? "border-[#FF4500]/25 bg-[#FF4500]/10 text-white"
+                                                            : "border-transparent text-orange-100/65 hover:border-white/10 hover:bg-white/5 hover:text-white"
+                                                        }`}
+                                                >
+                                                    {isActive && (
+                                                        <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#FF6A33]" />
+                                                    )}
+
+                                                    <MessageSquareText
+                                                        size={15}
+                                                        strokeWidth={1.8}
+                                                        className={`shrink-0 ${isActive
+                                                            ? "text-[#FF8A50]"
+                                                            : "text-orange-100/40 group-hover:text-orange-100/75"
+                                                            }`}
+                                                    />
+
+                                                    {!collapsed && (
+                                                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                                            <span className="truncate text-xs font-medium leading-5">
+                                                                {item.query}
+                                                            </span>
+
+                                                            <span className="text-[10px] leading-4 text-orange-100/35">
+                                                                {formatQueryDate(item.created_at)}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </Link>
+                                            );
+                                        })
+                                    )}
                                 </nav>
                             </div>
-
                         </div>
                     )}
                 </div>
 
                 {/* Bottom Section */}
                 {!loading && (
-                    <div className="relative z-20 shrink-0 px-3 pt-4 pb-3">
+                    <div className="relative z-20 shrink-0 px-3 pt-2 pb-3">
                         {/* Credits */}
                         {user && (
-                            <div className="mb-3 overflow-hidden">
+                            <div className="mb-2 overflow-hidden">
                                 <WorkspaceCreditCard
                                     collapsed={collapsed}
                                     onTopUp={() => {
@@ -485,7 +747,7 @@ export default function RedditWorkspaceSidebar({
                                     }
                                     title={collapsed ? userName : undefined}
                                     aria-expanded={userMenuOpen}
-                                    className="flex w-full items-center gap-3 overflow-hidden rounded-lg px-1.5 py-3 text-left transition-colors hover:bg-white/10"
+                                    className="flex w-full items-center gap-3 overflow-hidden rounded-lg px-1.5 py-2.5 text-left transition-colors hover:bg-white/10"
                                 >
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#FF8A50]/30 bg-gradient-to-br from-[#B8320A] to-[#FF6A33] text-sm font-bold text-white">
                                         {userPhoto ? (

@@ -11,15 +11,20 @@ import {
     Bug,
     ChevronRight,
     Clock,
+    Cpu,
+    Hash,
+    Info,
     Lightbulb,
     LoaderCircle,
     MessageSquare,
     Quote,
+    ShieldCheck,
     Smartphone,
     Sparkles,
     Star,
     Target,
     ThumbsUp,
+    Users,
     Wrench,
     Zap,
 } from "lucide-react";
@@ -29,6 +34,7 @@ import { getReviews } from "@/features/playstore/api/getReviews";
 import { usePlaystoreQueryStatus } from "@/features/playstore/hooks/usePlaystoreAnalysis";
 import { PSTATUS } from "@/utils/playstore/status";
 import { useCreditStore } from "@/store/useCreditStore";
+import PrintablePlaystoreReport from "@/features/playstore/components/workspace/analysis/pdf/PrintablePlaystoreReport";
 
 // ── Data hooks ────────────────────────────────────────────────────────────
 const usePlaystoreResult = (queryId, enabled) =>
@@ -56,6 +62,7 @@ const TABS = [
     { id: "actions", label: "Next Steps", icon: Target },
     { id: "signals", label: "Signals", icon: Zap },
     { id: "reviews", label: "Reviews", icon: Quote },
+    { id: "about", label: "Report Info", icon: Info },
 ];
 
 const SENTIMENT = {
@@ -66,16 +73,22 @@ const SENTIMENT = {
 };
 
 const SEVERITY = {
-    High: { dot: "bg-rose-500", badge: "bg-rose-50 text-rose-700 border-rose-200" },
-    Medium: { dot: "bg-amber-500", badge: "bg-amber-50 text-amber-700 border-amber-200" },
-    Low: { dot: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    high: { dot: "bg-rose-500", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+    medium: { dot: "bg-amber-500", badge: "bg-amber-50 text-amber-700 border-amber-200" },
+    low: { dot: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+};
+
+const CONFIDENCE = {
+    high: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    medium: "bg-amber-50 text-amber-700 border-amber-200",
+    low: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 const THEME_ACCENT = {
-    negative: { border: "border-l-rose-500", text: "text-rose-700" },
-    positive: { border: "border-l-emerald-500", text: "text-emerald-700" },
-    mixed: { border: "border-l-amber-500", text: "text-amber-700" },
-    neutral: { border: "border-l-slate-400", text: "text-slate-700" },
+    negative: { border: "border-l-rose-500", text: "text-rose-700", bar: "bg-rose-500" },
+    positive: { border: "border-l-emerald-500", text: "text-emerald-700", bar: "bg-emerald-500" },
+    mixed: { border: "border-l-amber-500", text: "text-amber-700", bar: "bg-amber-500" },
+    neutral: { border: "border-l-slate-400", text: "text-slate-700", bar: "bg-slate-400" },
 };
 
 const fmtDate = (value) => {
@@ -86,9 +99,15 @@ const fmtDate = (value) => {
         : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 
+const fmtDateTime = (value) => {
+    if (!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+
 // ── Atoms ─────────────────────────────────────────────────────────────────
 const Card = ({ children, className = "" }) => (
-    <div className={`rounded-2xl border border-emerald-100 bg-white shadow-[0_8px_30px_rgba(1,135,95,0.05)] ${className}`}>
+    <div className={`rounded-lg border border-emerald-100 bg-white shadow-[0_8px_30px_rgba(1,135,95,0.05)] ${className}`}>
         {children}
     </div>
 );
@@ -98,7 +117,7 @@ const Eyebrow = ({ children, className = "" }) => (
 );
 
 const SectionHead = ({ icon: Icon, title, right }) => (
-    <div className="flex items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50/50 px-4 py-3">
+    <div className="flex items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50 px-4 py-3">
         <div className="flex items-center gap-2">
             <Icon size={14} className="shrink-0 text-[#01875F]" />
             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{title}</p>
@@ -117,12 +136,20 @@ const SentimentBadge = ({ sentiment, small = false }) => {
     const c = SENTIMENT[sentiment?.toLowerCase()] ?? SENTIMENT.mixed;
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${c.chip} ${small ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
+            className={`inline-flex items-center gap-1.5 rounded-md border font-semibold ${c.chip} ${small ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
                 }`}
         >
-            <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
+            <span className={`h-1.5 w-1.5 rounded-sm ${c.dot}`} />
             {c.label}
         </span>
+    );
+};
+
+const SeverityBadge = ({ severity }) => {
+    if (!severity) return null;
+    const sev = SEVERITY[severity.toLowerCase()] ?? SEVERITY.medium;
+    return (
+        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold ${sev.badge}`}>{severity}</span>
     );
 };
 
@@ -138,6 +165,14 @@ const Stars = ({ score = 0, size = 12 }) => (
     </div>
 );
 
+const StatTile = ({ label, value, sub, tone = "text-[#0F2A22]" }) => (
+    <div className="rounded-lg border border-emerald-200 bg-[#ffffff] px-4 py-3">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+        <p className={`mt-1.5 text-2xl font-bold leading-none ${tone}`}>{value}</p>
+        {sub && <p className="mt-1.5 text-[11px] text-slate-400">{sub}</p>}
+    </div>
+);
+
 // ── Overview ──────────────────────────────────────────────────────────────
 const RatingBar = ({ star, count, total }) => {
     const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -145,15 +180,16 @@ const RatingBar = ({ star, count, total }) => {
     return (
         <div className="mb-2 flex items-center gap-3 last:mb-0">
             <span className="w-6 shrink-0 text-right font-mono text-[11px] font-semibold text-slate-500">{star}★</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-emerald-50">
+            <div className="h-2 flex-1 overflow-hidden rounded-sm bg-emerald-50">
                 <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${pct}%` }}
                     transition={{ duration: 0.6, ease: "easeOut", delay: 0.05 * (5 - star) }}
-                    className={`h-full rounded-full bg-linear-to-r ${color}`}
+                    className={`h-full rounded-sm bg-linear-to-r ${color}`}
                 />
             </div>
-            <span className="w-12 shrink-0 text-right font-mono text-[11px] text-slate-400">{count}</span>
+            <span className="w-8 shrink-0 text-right font-mono text-[11px] text-slate-500">{pct}%</span>
+            <span className="w-10 shrink-0 text-right font-mono text-[11px] text-slate-400">{count}</span>
         </div>
     );
 };
@@ -170,11 +206,24 @@ const OverviewTab = ({ data }) => {
     );
     const total = entries.reduce((s, r) => s + r.count, 0);
 
+    const share = useMemo(() => {
+        if (!total) return null;
+        const sum = (fn) => entries.filter((e) => fn(e.star)).reduce((s, e) => s + e.count, 0);
+        const pct = (n) => Math.round((n / total) * 100);
+        return {
+            positive: pct(sum((s) => s >= 4)),
+            neutral: pct(sum((s) => s === 3)),
+            negative: pct(sum((s) => s <= 2)),
+        };
+    }, [entries, total]);
+
+    const themeCount = data.themes?.length ?? 0;
+    const painCount = (data.themes ?? []).reduce((s, t) => s + (t.pain_points?.length ?? 0), 0);
+
     return (
         <div className="flex flex-col gap-4">
             {data.direct_answer && (
-                <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 sm:p-6">
-                    <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-200/30 blur-2xl" />
+                <div className="relative overflow-hidden rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 sm:p-6">
                     <div className="relative">
                         <div className="mb-2 flex items-center gap-2">
                             <Sparkles size={15} className="text-[#01875F]" />
@@ -185,6 +234,14 @@ const OverviewTab = ({ data }) => {
                 </div>
             )}
 
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <StatTile label="Avg rating" value={data.average_rating ?? "—"} sub="out of 5" />
+                <StatTile label="Positive (4–5★)" value={share ? `${share.positive}%` : "—"} tone="text-emerald-700" />
+                <StatTile label="Neutral (3★)" value={share ? `${share.neutral}%` : "—"} tone="text-amber-600" />
+                <StatTile label="Negative (1–2★)" value={share ? `${share.negative}%` : "—"} tone="text-rose-600" />
+                <StatTile label="Themes" value={themeCount} sub={`${painCount} pain points`} />
+            </div>
+
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
                 <Card className="overflow-hidden lg:col-span-3">
                     <SectionHead icon={BarChart2} title="Executive summary" />
@@ -192,7 +249,11 @@ const OverviewTab = ({ data }) => {
                 </Card>
 
                 <Card className="overflow-hidden lg:col-span-2">
-                    <SectionHead icon={Star} title="Rating breakdown" />
+                    <SectionHead
+                        icon={Star}
+                        title="Rating breakdown"
+                        right={<span className="font-mono text-[10px] text-slate-400">{total} ratings</span>}
+                    />
                     <div className="p-5">
                         {entries.length ? (
                             entries.map((r) => <RatingBar key={r.star} star={r.star} count={r.count} total={total} />)
@@ -202,36 +263,63 @@ const OverviewTab = ({ data }) => {
                     </div>
                 </Card>
             </div>
+
+            {data.meta?.caveats && (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
+                    <AlertCircle size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                    <div>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Data caveat</p>
+                        <p className="mt-1 text-xs leading-6 text-amber-900/80">{data.meta.caveats}</p>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
 
 // ── Themes ────────────────────────────────────────────────────────────────
 const PainPoint = ({ point }) => {
-    const sev = SEVERITY[point.severity] ?? SEVERITY.Medium;
+    const sev = SEVERITY[point.severity?.toLowerCase()] ?? SEVERITY.medium;
     return (
         <div className="mt-4 border-t border-emerald-100 pt-4">
             <div className="mb-2 flex items-start gap-2.5">
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${sev.dot}`} />
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-sm ${sev.dot}`} />
                 <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-semibold leading-relaxed text-[#0F2A22]">{point.issue}</p>
                     {point.impact && (
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                            <AlertCircle size={10} /> {point.impact}
+                        <p className="mt-0.5 flex items-start gap-1 text-[11px] leading-relaxed text-slate-500">
+                            <AlertCircle size={10} className="mt-0.5 shrink-0" /> {point.impact}
                         </p>
                     )}
                 </div>
-                {point.severity && (
-                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${sev.badge}`}>
-                        {point.severity}
-                    </span>
-                )}
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {point.sentiment && <SentimentBadge sentiment={point.sentiment} small />}
+                    <SeverityBadge severity={point.severity} />
+                </div>
             </div>
 
             {point.example_quote && (
-                <div className="mb-3 flex items-start gap-2 rounded-r-xl border-l-2 border-[#01875F] bg-emerald-50/60 px-3 py-2.5 text-xs italic leading-relaxed text-[#065F46]">
+                <div className="mb-3 flex items-start gap-2 rounded-r-lg border-l-2 border-[#01875F] bg-emerald-50/60 px-3 py-2.5 text-xs italic leading-relaxed text-[#065F46]">
                     <Quote size={11} className="mt-0.5 shrink-0 opacity-50" />
                     <span>{point.example_quote}</span>
+                </div>
+            )}
+
+            {point.user_suggested_solutions?.length > 0 && (
+                <div className="mb-3">
+                    <p className="mb-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-sky-600">
+                        <Lightbulb size={10} /> Suggested by users
+                    </p>
+                    <ul className="flex flex-col gap-1.5">
+                        {point.user_suggested_solutions.map((s, i) => (
+                            <li
+                                key={i}
+                                className="rounded-md border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs leading-relaxed text-slate-600"
+                            >
+                                {s}
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
 
@@ -242,9 +330,20 @@ const PainPoint = ({ point }) => {
                     </p>
                     <div className="flex flex-col gap-2">
                         {point.system_actions.map((a, i) => (
-                            <div key={i} className="rounded-xl border border-emerald-100 bg-[#F7FCF9] p-3 text-xs">
+                            <div key={i} className="rounded-lg border border-emerald-100 bg-[#F7FCF9] p-3 text-xs">
                                 <p className="font-semibold text-[#0F2A22]">{a.action}</p>
-                                {a.why && <p className="mt-0.5 leading-relaxed text-slate-500">{a.why}</p>}
+                                {a.why && (
+                                    <p className="mt-1 leading-relaxed text-slate-500">
+                                        <span className="font-semibold text-slate-600">Why · </span>
+                                        {a.why}
+                                    </p>
+                                )}
+                                {a.how && (
+                                    <p className="mt-1 leading-relaxed text-slate-500">
+                                        <span className="font-semibold text-[#01875F]">How · </span>
+                                        {a.how}
+                                    </p>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -257,24 +356,33 @@ const PainPoint = ({ point }) => {
 const ThemeCard = ({ theme, defaultOpen = false }) => {
     const [open, setOpen] = useState(defaultOpen);
     const accent = THEME_ACCENT[theme.sentiment?.toLowerCase()] ?? THEME_ACCENT.mixed;
+    const relevance = theme.relevance_score != null ? Math.max(0, Math.min(100, Number(theme.relevance_score))) : null;
 
     return (
-        <div className={`overflow-hidden rounded-2xl border border-l-4 border-emerald-100 bg-white shadow-[0_8px_30px_rgba(1,135,95,0.05)] ${accent.border}`}>
+        <div className={`overflow-hidden rounded-lg border border-l-4 border-emerald-100 bg-white shadow-[0_8px_30px_rgba(1,135,95,0.05)] ${accent.border}`}>
             <button
                 onClick={() => setOpen((o) => !o)}
                 className="flex w-full cursor-pointer items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-emerald-50/40"
             >
                 <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-semibold ${accent.text}`}>{theme.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className={`text-sm font-semibold ${accent.text}`}>{theme.title}</p>
+                        {theme.sentiment && <SentimentBadge sentiment={theme.sentiment} small />}
+                    </div>
                     {!open && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{theme.summary}</p>}
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#01875F]">
+                <div className="flex w-28 shrink-0 flex-col items-end gap-1.5">
+                    <span className="rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#01875F]">
                         {theme.signal_count ?? 0} signals
                     </span>
-                    {theme.relevance_score != null && (
-                        <span className="text-[10px] text-slate-400">{theme.relevance_score}% relevance</span>
+                    {relevance != null && (
+                        <div className="w-full">
+                            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-slate-100">
+                                <div className={`h-full rounded-sm ${accent.bar}`} style={{ width: `${relevance}%` }} />
+                            </div>
+                            <p className="mt-1 text-right text-[10px] text-slate-400">{relevance}% relevance</p>
+                        </div>
                     )}
                 </div>
 
@@ -329,7 +437,7 @@ const ActionsTab = ({ data }) => {
                     transition={{ delay: i * 0.04, duration: 0.25 }}
                 >
                     <Card className="flex gap-4 p-4 sm:p-5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#01875F] to-[#00B67A] text-xs font-bold text-white shadow-md shadow-emerald-200">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#01875F] to-[#00B67A] text-xs font-bold text-white shadow-md shadow-emerald-200">
                             {s.priority ?? i + 1}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -337,18 +445,50 @@ const ActionsTab = ({ data }) => {
                                 <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#0F2A22]">{s.step}</p>
                                 <div className="flex shrink-0 flex-wrap gap-1.5">
                                     {s.quick_win && (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                                             <Sparkles size={10} /> Quick win
                                         </span>
                                     )}
                                     {s.effort && (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                                             <Clock size={10} /> {s.effort}
                                         </span>
                                     )}
                                 </div>
                             </div>
+
                             {s.rationale && <p className="mt-1.5 text-xs leading-6 text-slate-500">{s.rationale}</p>}
+
+                            {(s.how || s.impact) && (
+                                <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+                                    {s.how && (
+                                        <div className="rounded-lg border border-emerald-100 bg-[#F7FCF9] p-3">
+                                            <p className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#01875F]">
+                                                <Wrench size={10} /> How
+                                            </p>
+                                            <p className="text-xs leading-relaxed text-slate-600">{s.how}</p>
+                                        </div>
+                                    )}
+                                    {s.impact && (
+                                        <div className="rounded-lg border border-sky-100 bg-sky-50/60 p-3">
+                                            <p className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-sky-700">
+                                                <Target size={10} /> Expected impact
+                                            </p>
+                                            <p className="text-xs leading-relaxed text-slate-600">{s.impact}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {s.review_source && (
+                                <p className="mt-3 flex items-start gap-1.5 border-t border-emerald-100 pt-2.5 text-[11px] leading-relaxed text-slate-400">
+                                    <Quote size={10} className="mt-0.5 shrink-0 opacity-60" />
+                                    <span>
+                                        <span className="font-semibold text-slate-500">Source · </span>
+                                        {s.review_source}
+                                    </span>
+                                </p>
+                            )}
                         </div>
                     </Card>
                 </motion.div>
@@ -364,13 +504,14 @@ const SignalsTab = ({ data }) => {
         { title: "Features praised", items: ms?.features_praised, icon: ThumbsUp, tone: "text-emerald-700", chip: "border-emerald-200 bg-emerald-50 text-emerald-700" },
         { title: "Features requested", items: ms?.features_requested, icon: Lightbulb, tone: "text-sky-700", chip: "border-sky-200 bg-sky-50 text-sky-700" },
         { title: "Bugs reported", items: ms?.bugs_reported, icon: Bug, tone: "text-rose-700", chip: "border-rose-200 bg-rose-50 text-rose-700" },
+        { title: "Competitor mentions", items: ms?.competitor_mentions, icon: Users, tone: "text-violet-700", chip: "border-violet-200 bg-violet-50 text-violet-700", emptyText: "No competitors mentioned" },
     ];
 
     if (!ms || groups.every((g) => !g.items?.length)) return <EmptyState text="No signals found." />;
 
     return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {groups.map(({ title, items, icon: Icon, tone, chip }) => (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {groups.map(({ title, items, icon: Icon, tone, chip, emptyText }) => (
                 <Card key={title} className="p-4">
                     <div className={`mb-3 flex items-center gap-1.5 ${tone}`}>
                         <Icon size={13} />
@@ -380,12 +521,12 @@ const SignalsTab = ({ data }) => {
                     <div className="flex flex-wrap gap-1.5">
                         {items?.length ? (
                             items.map((item, i) => (
-                                <span key={i} className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${chip}`}>
+                                <span key={i} className={`rounded-md border px-2.5 py-1 text-[11px] font-medium leading-snug ${chip}`}>
                                     {item}
                                 </span>
                             ))
                         ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-xs text-slate-400">{emptyText ?? "—"}</span>
                         )}
                     </div>
                 </Card>
@@ -405,11 +546,11 @@ const ReviewCard = ({ review, index }) => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(index, 10) * 0.02 }}
-            className="flex flex-col gap-2.5 rounded-2xl border border-emerald-100 bg-white p-4"
+            className="flex flex-col gap-2.5 rounded-lg border border-emerald-100 bg-white p-4"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#01875F] to-[#00B67A] text-xs font-bold uppercase text-white">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-[#01875F] to-[#00B67A] text-xs font-bold uppercase text-white">
                         {name.charAt(0)}
                     </div>
                     <div className="flex flex-col gap-1">
@@ -431,7 +572,7 @@ const ReviewCard = ({ review, index }) => {
             {review.content && <p className="text-sm leading-relaxed text-slate-600">{review.content}</p>}
 
             {review.reply_content && (
-                <div className="rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                <div className="rounded-lg border border-sky-100 bg-sky-50/60 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
                     <span className="font-semibold text-[#01875F]">Developer reply · </span>
                     {review.reply_content}
                 </div>
@@ -482,7 +623,7 @@ const ReviewsTab = ({ reviews, loading }) => {
                         <button
                             key={c.id}
                             onClick={() => setFilter(c.id)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${active
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${active
                                 ? "border-[#01875F] bg-[#01875F] text-white shadow-md shadow-emerald-200"
                                 : "border-emerald-100 bg-white text-slate-500 hover:border-emerald-300"
                                 }`}
@@ -506,7 +647,7 @@ const ReviewsTab = ({ reviews, loading }) => {
                         <div className="flex justify-center pt-2">
                             <button
                                 onClick={() => setVisibleCount((p) => Math.min(p + LOAD_MORE_COUNT, filtered.length))}
-                                className="cursor-pointer rounded-xl border border-emerald-200 bg-white px-5 py-2 text-xs font-semibold text-[#01875F] transition-colors hover:bg-emerald-50"
+                                className="cursor-pointer rounded-md border border-emerald-200 bg-white px-5 py-2 text-xs font-semibold text-[#01875F] transition-colors hover:bg-emerald-50"
                             >
                                 Load more reviews ({filtered.length - visibleCount} left)
                             </button>
@@ -516,6 +657,69 @@ const ReviewsTab = ({ reviews, loading }) => {
                     )}
                 </div>
             )}
+        </div>
+    );
+};
+
+// ── Report info ───────────────────────────────────────────────────────────
+const InfoRow = ({ label, value, mono = false }) => (
+    <div className="flex flex-col gap-0.5 border-b border-emerald-50 px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <p className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+        <p className={`min-w-0 break-all text-xs text-[#0F2A22] sm:text-right ${mono ? "font-mono" : "font-medium"}`}>
+            {value ?? "—"}
+        </p>
+    </div>
+);
+
+const AboutTab = ({ data }) => {
+    const meta = data.meta ?? {};
+    const confKey = meta.confidence?.toLowerCase();
+
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="rounded-lg border border-emerald-200 bg-[#ffffff] px-4 py-3">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Confidence</p>
+                    <span
+                        className={`mt-2 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold ${CONFIDENCE[confKey] ?? "border-slate-200 bg-slate-50 text-slate-600"
+                            }`}
+                    >
+                        <ShieldCheck size={12} /> {meta.confidence ?? "—"}
+                    </span>
+                </div>
+                <StatTile label="Reviews analysed" value={meta.total_reviews ?? "—"} />
+                <StatTile label="Avg rating (meta)" value={meta.average_rating ?? "—"} sub="out of 5" />
+                <StatTile label="Total signals" value={data.total_signals ?? "—"} />
+            </div>
+
+            {meta.caveats && (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
+                    <AlertCircle size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                    <div>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Caveats</p>
+                        <p className="mt-1 text-xs leading-6 text-amber-900/80">{meta.caveats}</p>
+                    </div>
+                </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Card className="overflow-hidden">
+                    <SectionHead icon={Cpu} title="Analysis" />
+                    <InfoRow label="Model" value={meta.model} mono />
+                    <InfoRow label="App name" value={data.app_name} />
+                    <InfoRow label="App ID" value={data.app_id} mono />
+                    <InfoRow label="Overall sentiment" value={data.overall_sentiment} />
+                </Card>
+
+                <Card className="overflow-hidden">
+                    <SectionHead icon={Hash} title="Identifiers & timeline" />
+                    <InfoRow label="Report ID" value={data.id} mono />
+                    <InfoRow label="Query ID" value={data.query_id} mono />
+                    <InfoRow label="Analysed at" value={fmtDateTime(data.analyzed_at)} />
+                    <InfoRow label="Created at" value={fmtDateTime(data.created_at)} />
+                    <InfoRow label="Updated at" value={fmtDateTime(data.updated_at)} />
+                </Card>
+            </div>
         </div>
     );
 };
@@ -530,7 +734,7 @@ export default function PlaystoreReportPage() {
 
     const getCredits = useCreditStore((s) => s.getCredits);
 
-    const analysisPath = `/playstore/analysis/${queryId}`;
+    const analysisPath = `/playstore/${queryId}`;
 
     const { data: queryData, isLoading: queryLoading } = usePlaystoreQueryStatus(queryId);
     const isCompleted = queryData?.status === PSTATUS.COMPLETED;
@@ -584,13 +788,13 @@ export default function PlaystoreReportPage() {
     if (loading || !user || !isCompleted) {
         return (
             <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100">
+                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-emerald-100">
                     <LoaderCircle className="h-9 w-9 animate-spin text-[#01875F]" />
                 </div>
                 <p className="text-sm font-medium text-slate-500">Loading your report...</p>
             </div>
         );
-    }
+    };
 
     if (resultError || !summary) {
         return (
@@ -598,42 +802,46 @@ export default function PlaystoreReportPage() {
                 <p className="text-sm font-medium text-rose-600">We couldn&apos;t load this report.</p>
                 <button
                     onClick={() => router.push("/playstore")}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-emerald-300"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-emerald-300"
                 >
                     <ArrowLeft size={16} /> Back
                 </button>
             </div>
         );
-    }
+    };
 
     const avg = summary.average_rating != null ? Number(summary.average_rating) : null;
     const totalRatings = summary.rating_breakdown
         ? Object.values(summary.rating_breakdown).reduce((s, c) => s + Number(c), 0)
         : reviews.length;
-    const analyzedAt = summary.analyzed_at
-        ? new Date(summary.analyzed_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-        : null;
+    const analyzedAt = fmtDateTime(summary.analyzed_at);
+    const confidence = summary.meta?.confidence;
+
+    const signalTotal = ["features_praised", "features_requested", "bugs_reported", "competitor_mentions"].reduce(
+        (s, k) => s + (summary.market_signals?.[k]?.length ?? 0),
+        0
+    );
 
     const counts = {
         themes: summary.themes?.length ?? 0,
         actions: summary.actionable_next_steps?.length ?? 0,
+        signals: signalTotal,
         reviews: reviews.length,
     };
 
     return (
         <div className="mx-auto w-full max-w-full px-9 py-8">
-            <button
-                onClick={() => router.push("/playstore/analysis")}
-                className="mb-5 flex cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors hover:text-[#01875F]"
-            >
-                <ArrowLeft className="h-3.5 w-3.5" />Back
-            </button>
+            <PrintablePlaystoreReport
+                summary={summary}
+                reviews={reviews}
+                queryId={queryId}
+            />
 
             {/* Hero */}
             <div className="overflow-hidden rounded-lg border border-emerald-100/80 bg-white shadow-[0_16px_60px_rgba(1,135,95,0.10)]">
                 <div className="h-1.5 w-full bg-linear-to-r from-[#00A0FF] via-[#00D95F] to-[#FFD500]" />
 
-                <div className="flex flex-col gap-6 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-6 p-5 sm:p-7 xl:flex-row xl:items-center xl:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#01875F] to-[#00B67A] text-white shadow-lg shadow-emerald-200">
                             <Smartphone size={26} />
@@ -645,7 +853,7 @@ export default function PlaystoreReportPage() {
                             </h1>
                             <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                 {summary.app_id && (
-                                    <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+                                    <span className="rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] text-slate-500">
                                         {summary.app_id}
                                     </span>
                                 )}
@@ -659,7 +867,7 @@ export default function PlaystoreReportPage() {
                     </div>
 
                     {/* Key stats */}
-                    <div className="grid shrink-0 grid-cols-3 gap-3 sm:gap-5">
+                    <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
                         <div className="rounded-lg border border-emerald-100 bg-[#F7FCF9] px-4 py-3 text-center">
                             <p className="text-2xl font-bold leading-none text-[#0F2A22]">{avg != null ? avg.toFixed(1) : "—"}</p>
                             <div className="mt-1.5 flex justify-center">
@@ -675,6 +883,15 @@ export default function PlaystoreReportPage() {
                             <SentimentBadge sentiment={summary.overall_sentiment} small />
                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Overall</p>
                         </div>
+                        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF9] px-4 py-3">
+                            <span
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold ${CONFIDENCE[confidence?.toLowerCase()] ?? "border-slate-200 bg-slate-50 text-slate-600"
+                                    }`}
+                            >
+                                <ShieldCheck size={10} /> {confidence ?? "—"}
+                            </span>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Confidence</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -687,7 +904,7 @@ export default function PlaystoreReportPage() {
                 {TABS.map((tab) => {
                     const active = activeTab === tab.id;
                     const Icon = tab.icon;
-                    const count = counts[tab.id === "actions" ? "actions" : tab.id] ?? 0;
+                    const count = counts[tab.id] ?? 0;
                     return (
                         <button
                             key={tab.id}
@@ -709,7 +926,7 @@ export default function PlaystoreReportPage() {
                             </span>
                             {count > 0 && (
                                 <span
-                                    className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold ${active ? "bg-white/25 text-white" : "bg-emerald-100 text-[#01875F]"
+                                    className={`relative z-10 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold ${active ? "bg-white/25 text-white" : "bg-emerald-100 text-[#01875F]"
                                         }`}
                                 >
                                     {count}
@@ -741,6 +958,7 @@ export default function PlaystoreReportPage() {
                         {activeTab === "actions" && <ActionsTab data={summary} />}
                         {activeTab === "signals" && <SignalsTab data={summary} />}
                         {activeTab === "reviews" && <ReviewsTab reviews={reviews} loading={reviewsLoading} />}
+                        {activeTab === "about" && <AboutTab data={summary} />}
                     </motion.div>
                 </AnimatePresence>
             </motion.div>

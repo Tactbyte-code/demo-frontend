@@ -8,8 +8,6 @@ import { ArrowLeft, LoaderCircle, MessageSquare, RefreshCw, XCircle } from "luci
 import { useCreditStore } from "@/store/useCreditStore";
 import {
     useRedditQueryStatus,
-    useRedditPosts,
-    useRedditResult,
     useTriggerSearch,
     useTriggerSummarize,
     useRetrySearch,
@@ -27,7 +25,7 @@ import { claimGuestReports } from "@/features/guest/guest.api";
 // import { SummaryResult } from "@/app/dashboard/reddit/query/[query_id]/_components/SummaryResult";
 // import { usePostApproval } from "@/app/dashboard/reddit/query/[query_id]/_hooks/usePostApproval";
 
-const reportPath = (queryId) => `/reddit/analysis/${queryId}/report`;
+const reportPath = (queryId) => `/reddit/${queryId}/report`;
 
 export default function RedditAnalysisPage() {
     const { queryId } = useParams();

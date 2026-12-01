@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import PlaystoreWorkspaceSidebar from "@/features/playstore/components/workspace/PlaystoreWorkspaceSidebar";
 import PlaystoreWorkspaceGuard from "@/features/playstore/components/workspace/PlaystoreWorkspaceGuard";
 import PlaystoreWorkspaceTopbar from "@/features/playstore/components/workspace/PlaystoreWorkspaceTopbar";
-import { motion } from "framer-motion";
 
 export default function PlaystoreWorkspaceLayout({ children }) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -27,9 +27,12 @@ export default function PlaystoreWorkspaceLayout({ children }) {
                         duration: 0.3,
                         ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="min-h-screen min-w-0 bg-[#F8FCF9] max-lg:!ml-0"
+                    className="min-h-screen min-w-0 bg-[#f8fbf9] max-lg:ml-0!"
                 >
-                    <PlaystoreWorkspaceTopbar />
+                    <PlaystoreWorkspaceTopbar
+                        onDownloadPDF={() => window.print()}
+                        // onTopUp={handleTopUp}
+                    />
 
                     <div className="min-h-[calc(100vh-64px)]">
                         {children}

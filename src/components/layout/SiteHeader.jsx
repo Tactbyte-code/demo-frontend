@@ -15,6 +15,7 @@ import {
     X,
     Tag,
     LogOut,
+    UserRound,
 } from "lucide-react";
 
 import { useAuthStore } from "@/store/authStore";
@@ -158,8 +159,8 @@ export default function SiteHeader() {
                                 aria-expanded={featuresOpen}
                                 onClick={() => setFeaturesOpen((open) => !open)}
                                 className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-all duration-200 ${featuresOpen
-                                        ? "bg-[#F6F0FC] text-[#7628ED]"
-                                        : "text-[#655B72] hover:bg-[#F6F0FC] hover:text-[#7628ED]"
+                                    ? "bg-[#F6F0FC] text-[#7628ED]"
+                                    : "text-[#655B72] hover:bg-[#F6F0FC] hover:text-[#7628ED]"
                                     }`}
                             >
                                 <Zap className="h-4 w-4 opacity-70" />
@@ -241,8 +242,8 @@ export default function SiteHeader() {
                                     aria-expanded={profileOpen}
                                     aria-label="Open profile menu"
                                     className={`flex items-center gap-2.5 rounded-xl border py-1.5 pl-1.5 pr-3 transition-all duration-200 ${profileOpen
-                                            ? "border-[#DCC7F2] bg-[#FAF6FF] shadow-[0_3px_12px_rgba(95,25,197,0.08)]"
-                                            : "border-[#EEE7F5] bg-white hover:border-[#DCC7F2] hover:bg-[#FCFAFF]"
+                                        ? "border-[#DCC7F2] bg-[#FAF6FF] shadow-[0_3px_12px_rgba(95,25,197,0.08)]"
+                                        : "border-[#EEE7F5] bg-white hover:border-[#DCC7F2] hover:bg-[#FCFAFF]"
                                         }`}
                                 >
                                     {avatar()}
@@ -296,6 +297,28 @@ export default function SiteHeader() {
                                                         </div>
                                                     </div>
                                                 </div>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setProfileOpen(false);
+                                                        router.push("/my-account");
+                                                    }}
+                                                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#F7F2FC]"
+                                                >
+                                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F3EAFF] text-[#7138D5] transition-colors group-hover:bg-[#EBDDFF]">
+                                                        <UserRound className="h-[17px] w-[17px]" />
+                                                    </div>
+
+                                                    <div>
+                                                        <p className="text-[12px] font-bold text-[#48364F]">
+                                                            My Account
+                                                        </p>
+                                                        <p className="mt-0.5 text-[10px] text-[#A092A9]">
+                                                            Manage your account details
+                                                        </p>
+                                                    </div>
+                                                </button>
 
                                                 <div className="p-2">
                                                     <button

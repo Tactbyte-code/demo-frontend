@@ -9,7 +9,6 @@ import {
     ChartNoAxesCombined,
     ShieldCheck,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import ProductHeader from "@/components/layout/ProductHeader";
 import { getToken } from "@/lib/getToken";
 import { useCreditStore } from "@/store/useCreditStore";
@@ -17,6 +16,7 @@ import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
 import { createQuery } from "@/lib/api/playstore";
 import { initializeGuestSession } from "@/lib/api/guest";
 import LoginModal from "@/components/auth/loginModal/LoginModal";
+import PlaystoreAnalysisProgress from "../workspace/analysis/PlaystoreAnalysisProgress";
 
 const steps = [
     {
@@ -105,8 +105,6 @@ const isValidPlayStoreUrl = (value) => {
 };
 
 const PlaystoreHero = () => {
-    const router = useRouter();
-
     const [appUrl, setAppUrl] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -115,6 +113,9 @@ const PlaystoreHero = () => {
     const [pendingAppId, setPendingAppId] = useState(null);
 
     const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
+    const [activeQueryId, setActiveQueryId] = useState(null);
+
+    const [activeQueryIsGuest, setActiveQueryIsGuest] = useState(false);
 
     const getCredits = useCreditStore((state) => state.getCredits);
 
@@ -158,7 +159,9 @@ const PlaystoreHero = () => {
         }
 
         if (status === "CREATED") {
-            router.push(`/playstore/analysis/${queryId}`);
+            // Keep the user on the hero and start inline progress.
+            setActiveQueryIsGuest(!token);
+            setActiveQueryId(queryId);
         } else if (status === "FAILED") {
             setError(
                 response.failure_reason ||
@@ -194,9 +197,9 @@ const PlaystoreHero = () => {
         if (!appId || !/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(appId)) {
             setError("Please enter a valid Google Play Store app ID.");
             return;
-        };
+        }
 
-        if (isSubmitting) return;
+        if (isSubmitting || activeQueryId) return;
 
         try {
             setError("");
@@ -204,34 +207,17 @@ const PlaystoreHero = () => {
 
             const token = await getToken();
 
-            console.log("Authenticated token exists: ", !!token);
-
             if (!token) {
                 const guestSession = await initializeGuestSession();
 
-                console.log("Guest session response:", guestSession);
-                console.log(
-                    "Guest session created:",
-                    guestSession?.guest_session_created
-                );
-
                 if (guestSession?.guest_session_created === false) {
-                    console.log("Returning anonymous visitor - showing login modal");
-
                     setPendingAppId(appId);
                     setShowLoginModal(true);
-
                     return;
                 }
-
-                console.log("First-time anonymous visitor - proceeding");
             }
 
-            // --------------------------------------------------
-            // 2. Submit analysis
-            // --------------------------------------------------
             await submitAnalysis(appId);
-
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
@@ -257,11 +243,7 @@ const PlaystoreHero = () => {
             setError("");
             setIsSubmitting(true);
 
-            // Automatically resume the pending analysis.
-            // submitAnalysis will now detect the authenticated user
-            // and perform the credit check.
             await submitAnalysis(appId);
-
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
@@ -281,7 +263,7 @@ const PlaystoreHero = () => {
 
             <section
                 id="playstore-hero"
-                className="relative isolate min-h-screen overflow-hidden bg-[#F8FCF9] lg:h-screen lg:min-h-0 lg:max-h-screen"
+                className="relative isolate min-h-screen overflow-hidden bg-[#F8FCF9]"
             >
                 {/* Google Play inspired background */}
                 <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -317,23 +299,17 @@ const PlaystoreHero = () => {
                 </div>
 
                 {/* Main container */}
-                <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-6 pb-5 pt-24 sm:px-10 lg:h-full lg:min-h-0 lg:px-12 lg:pb-5 lg:pt-24">
-                    <main className="flex flex-1 flex-col items-center justify-center py-12 lg:min-h-0 lg:py-5">
+                <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-6 pb-5 pt-24 sm:px-10 lg:px-12">
+                    <main className="flex flex-1 flex-col items-center justify-center py-12 lg:py-5">
                         <div className="mx-auto w-full max-w-[850px] text-center">
 
                             {/* Heading */}
                             <h1 className="mx-auto max-w-[800px] text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#142B1B] sm:text-5xl lg:text-[56px]">
                                 Understand what users{" "}
-                                <span className="bg-gradient-to-r from-[#188038] via-[#34A853] to-[#00A878] bg-clip-text text-transparent">
+                                <span className="bg-linear-to-r from-[#188038] via-[#34A853] to-[#00A878] bg-clip-text text-transparent">
                                     really think.
                                 </span>
                             </h1>
-
-                            {/* <p className="mx-auto mt-5 max-w-[680px] text-[15px] font-medium leading-7 text-[#718477] sm:text-base lg:text-[17px]">
-                                Turn thousands of app reviews into actionable
-                                insights. Discover user pain points, feature
-                                requests, sentiment, and opportunities.
-                            </p> */}
 
                             {/* URL form */}
                             <form
@@ -370,8 +346,9 @@ const PlaystoreHero = () => {
                                         type="url"
                                         value={appUrl}
                                         onChange={handleUrlChange}
+                                        disabled={Boolean(activeQueryId)}
                                         placeholder="https://play.google.com/store/apps/details?id=..."
-                                        className="h-[58px] w-full rounded-lg border border-[#D9E9DE] bg-[#FAFCFA] pl-11 pr-4 text-sm font-medium text-[#263D2D] outline-none transition placeholder:text-[#A0B0A5] focus:border-[#34A853] focus:ring-4 focus:ring-[#34A853]/10 sm:text-base"
+                                        className="h-[58px] w-full rounded-lg border border-[#D9E9DE] bg-[#FAFCFA] pl-11 pr-4 text-sm font-medium text-[#263D2D] outline-none transition placeholder:text-[#A0B0A5] focus:border-[#34A853] focus:ring-4 focus:ring-[#34A853]/10 disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
                                     />
                                 </div>
 
@@ -386,7 +363,11 @@ const PlaystoreHero = () => {
 
                                     <button
                                         type="submit"
-                                        disabled={isSubmitting || !appUrl.trim()}
+                                        disabled={
+                                            isSubmitting ||
+                                            Boolean(activeQueryId) ||
+                                            !appUrl.trim()
+                                        }
                                         className="flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#188038] via-[#269B49] to-[#34A853] px-7 text-sm font-bold text-white shadow-lg shadow-[#188038]/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#188038]/30 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
                                         {isSubmitting ? (
@@ -410,75 +391,87 @@ const PlaystoreHero = () => {
                                 )}
                             </form>
 
+                            {/* Inline processing stages */}
+                            {activeQueryId && (
+                                <PlaystoreAnalysisProgress
+                                    queryId={activeQueryId}
+                                    isGuest={activeQueryIsGuest}
+                                />
+                            )}
+                            
                             {/* Supporting note */}
-                            <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#829488]">
-                                <Sparkles className="h-3.5 w-3.5 text-[#34A853]" />
-                                <span>
-                                    Get a clearer picture of your app's user
-                                    experience.
-                                </span>
-                            </div>
+                            {!activeQueryId && (
+                                <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#829488]">
+                                    <Sparkles className="h-3.5 w-3.5 text-[#34A853]" />
+                                    <span>
+                                        Get a clearer picture of your app's user
+                                        experience.
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </main>
 
                     {/* How it works */}
-                    <footer className="w-full shrink-0 pb-3 pt-5 lg:pt-3">
-                        <div className="mx-auto max-w-[1050px]">
-                            <div className="mb-5 flex items-center justify-center gap-3">
-                                <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#B9DCC2]" />
+                    {!activeQueryId && (
+                        <footer className="w-full shrink-0 pb-3 pt-5 lg:pt-3">
+                            <div className="mx-auto max-w-[1050px]">
+                                <div className="mb-5 flex items-center justify-center gap-3">
+                                    <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#B9DCC2]" />
 
-                                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#64836D]">
-                                    How it works
-                                </p>
+                                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#64836D]">
+                                        How it works
+                                    </p>
 
-                                <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#B9DCC2]" />
-                            </div>
+                                    <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#B9DCC2]" />
+                                </div>
 
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
-                                {steps.map((step, index) => {
-                                    const Icon = step.icon;
+                                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
+                                    {steps.map((step, index) => {
+                                        const Icon = step.icon;
 
-                                    return (
-                                        <div key={step.number} className="contents">
-                                            <div className="group relative flex items-center gap-4 rounded-xl border border-[#E0ECE3] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(35,110,57,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#B9DCC2] hover:shadow-[0_12px_28px_rgba(35,110,57,0.10)]">
-                                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E4F5E8] to-[#E5F0FF] transition-transform duration-300 group-hover:scale-105">
-                                                    <Icon
-                                                        className="h-6 w-6 text-[#188038]"
-                                                        strokeWidth={1.8}
-                                                    />
-                                                </div>
-
-                                                <div className="min-w-0">
-                                                    <div className="mb-1 flex items-center gap-2">
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#7FA18A]">
-                                                            Step {step.number}
-                                                        </span>
+                                        return (
+                                            <div key={step.number} className="contents">
+                                                <div className="group relative flex items-center gap-4 rounded-xl border border-[#E0ECE3] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(35,110,57,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#B9DCC2] hover:shadow-[0_12px_28px_rgba(35,110,57,0.10)]">
+                                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E4F5E8] to-[#E5F0FF] transition-transform duration-300 group-hover:scale-105">
+                                                        <Icon
+                                                            className="h-6 w-6 text-[#188038]"
+                                                            strokeWidth={1.8}
+                                                        />
                                                     </div>
 
-                                                    <h3 className="text-sm font-bold tracking-tight text-[#24432D] sm:text-base">
-                                                        {step.title}
-                                                    </h3>
+                                                    <div className="min-w-0">
+                                                        <div className="mb-1 flex items-center gap-2">
+                                                            <span className="text-[10px] font-bold uppercase tracking-widest text-[#7FA18A]">
+                                                                Step {step.number}
+                                                            </span>
+                                                        </div>
 
-                                                    <p className="mt-1 text-xs font-medium leading-5 text-[#829488]">
-                                                        {step.description}
-                                                    </p>
+                                                        <h3 className="text-sm font-bold tracking-tight text-[#24432D] sm:text-base">
+                                                            {step.title}
+                                                        </h3>
+
+                                                        <p className="mt-1 text-xs font-medium leading-5 text-[#829488]">
+                                                            {step.description}
+                                                        </p>
+                                                    </div>
                                                 </div>
+
+                                                {index !== steps.length - 1 && (
+                                                    <div className="hidden items-center justify-center md:flex">
+                                                        <ArrowRight
+                                                            className="h-5 w-5 text-[#A9CDB2]"
+                                                            strokeWidth={1.8}
+                                                        />
+                                                    </div>
+                                                )}
                                             </div>
-
-                                            {index !== steps.length - 1 && (
-                                                <div className="hidden items-center justify-center md:flex">
-                                                    <ArrowRight
-                                                        className="h-5 w-5 text-[#A9CDB2]"
-                                                        strokeWidth={1.8}
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    </footer>
+                        </footer>
+                    )}
                 </div>
             </section>
 

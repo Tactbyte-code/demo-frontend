@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,27 +18,29 @@ import {
     MessageCircle,
     Lightbulb,
     Plus,
+    Clock3,
+    ArrowUpDown,
+    Search,
+    ChevronDown,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/store/authStore";
-import { workspaceMenu } from "@/utils/playstore/workspaceMenu";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import WorkspaceCreditCard from "@/components/shared/WorkspaceCreditCard";
 import { useCreditStore } from "@/store/useCreditStore";
 import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
+import { useGetPlaystoreQueries } from "../../hooks/useGetPlaystoreQueries";
 
 const labelClass = (collapsed) =>
     `overflow-hidden whitespace-nowrap transition-opacity duration-200 ${collapsed
-        ? "opacity-0 pointer-events-none"
+        ? "pointer-events-none opacity-0"
         : "opacity-100 delay-100"
     }`;
 
-// Collapses the label's width too (not just its opacity),
-// so it cannot push the icon off-centre when the sidebar is collapsed.
 const collapsibleLabelClass = (collapsed) =>
     `overflow-hidden whitespace-nowrap transition-all duration-200 ${collapsed
-        ? "max-w-0 opacity-0 pointer-events-none"
+        ? "pointer-events-none max-w-0 opacity-0"
         : "max-w-[200px] opacity-100 delay-100"
     }`;
 
@@ -54,33 +57,12 @@ const otherWorkspaces = [
     },
 ];
 
-function GooglePlayIcon({ className = "h-7 w-7" }) {
-    return (
-        <svg
-            viewBox="0 0 48 48"
-            fill="none"
-            className={className}
-            xmlns="http://www.w3.org/2000/svg"
-        >
-            <path
-                d="M7.2 5.2C6.4 6 6 7.2 6 8.8V39.2C6 40.8 6.4 42 7.2 42.8L26 24L7.2 5.2Z"
-                fill="#4285F4"
-            />
-            <path
-                d="M32.2 17.8L10.2 4.9C9.1 4.2 8 4.1 7.2 5.2L26 24L32.2 17.8Z"
-                fill="#34A853"
-            />
-            <path
-                d="M26 24L32.2 30.2L40.2 25.5C42.6 24.1 42.6 23.9 40.2 22.5L32.2 17.8L26 24Z"
-                fill="#FBBC04"
-            />
-            <path
-                d="M7.2 42.8C8 43.9 9.1 43.8 10.2 43.1L32.2 30.2L26 24L7.2 42.8Z"
-                fill="#EA4335"
-            />
-        </svg>
-    );
-}
+const sortOptions = [
+    { value: "name-asc", label: "Name (A-Z)" },
+    { value: "name-desc", label: "Name (Z-A)" },
+    { value: "recent", label: "Most recent" },
+    { value: "oldest", label: "Oldest first" },
+];
 
 export default function PlaystoreWorkspaceSidebar({
     collapsed,
@@ -90,11 +72,16 @@ export default function PlaystoreWorkspaceSidebar({
     const pathname = usePathname();
     const router = useRouter();
 
-    // Backend application user
     const user = useAuthStore((state) => state.user);
+    const userId = user?.uid ?? user?.id ?? null;
 
-    // Firebase user is kept separately
-    const firebaseUser = useAuthStore((state) => state.firebaseUser);
+    const {
+        data: analyses = [],
+        isLoading: isLoadingAnalyses,
+        isError: isAnalysesError,
+    } = useGetPlaystoreQueries(userId, {
+        enabled: !!userId,
+    });
 
     const loading = useAuthStore((state) => state.loading);
     const clearAuth = useAuthStore((state) => state.clearAuth);
@@ -105,48 +92,65 @@ export default function PlaystoreWorkspaceSidebar({
     const [showCreditPurchaseModal, setShowCreditPurchaseModal] =
         useState(false);
 
-    const menuItems = loading
-        ? []
-        : user
-            ? workspaceMenu.authenticated
-            : workspaceMenu.guest;
+    const [sortBy, setSortBy] = useState("recent");
+    const [sortMenuOpen, setSortMenuOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
-    const renderMenuItems = () =>
-        menuItems.map((item) => {
-            const Icon = item.icon;
+    const getAnalysisTitle = (item) =>
+        item.app_name ||
+        item.app_title ||
+        item.app?.title ||
+        item.app?.name ||
+        item.query ||
+        item.search_query ||
+        "Play Store Analysis";
 
-            const isActive =
-                pathname === item.href ||
-                pathname.startsWith(`${item.href}/`);
+    const getAnalysisDate = (item) => {
+        const dateValue =
+            item.created_at ||
+            item.createdAt ||
+            item.created_on ||
+            item.updated_at ||
+            item.updatedAt;
 
-            return (
-                <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.title : undefined}
-                    className={`flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-md px-[15px] py-3 text-sm font-medium transition-all duration-200 ${isActive
-                        ? "bg-gradient-to-r from-[#188038] to-[#34A853] text-white shadow-lg shadow-[0_4px_14px_rgba(24,128,56,0.22)]"
-                        : "text-[#C6DCCB] hover:bg-[#34A853]/10 hover:text-white"
-                        }`}
-                >
-                    {Icon && (
-                        <Icon
-                            size={17}
-                            strokeWidth={2}
-                            className="shrink-0"
-                        />
-                    )}
+        if (!dateValue) return 0;
 
-                    <span
-                        aria-hidden={collapsed}
-                        className={labelClass(collapsed)}
-                    >
-                        {item.title}
-                    </span>
-                </Link>
-            );
+        const timestamp = new Date(dateValue).getTime();
+
+        return Number.isNaN(timestamp) ? 0 : timestamp;
+    };
+
+    const filteredAnalyses = useMemo(() => {
+        const normalizedSearch = searchQuery.trim().toLowerCase();
+
+        const filtered = analyses.filter((item) =>
+            getAnalysisTitle(item)
+                .toLowerCase()
+                .includes(normalizedSearch)
+        );
+
+        return [...filtered].sort((a, b) => {
+            switch (sortBy) {
+                case "name-asc":
+                    return getAnalysisTitle(a).localeCompare(
+                        getAnalysisTitle(b)
+                    );
+
+                case "name-desc":
+                    return getAnalysisTitle(b).localeCompare(
+                        getAnalysisTitle(a)
+                    );
+
+                case "oldest":
+                    return getAnalysisDate(a) - getAnalysisDate(b);
+
+                case "recent":
+                default:
+                    return getAnalysisDate(b) - getAnalysisDate(a);
+            }
         });
+    }, [analyses, searchQuery, sortBy]);
 
     const handleLogout = async () => {
         try {
@@ -154,10 +158,7 @@ export default function PlaystoreWorkspaceSidebar({
 
             await signOut(auth);
 
-            // Clear application auth state
             clearAuth();
-
-            // Reset shared credit state
             useCreditStore.getState().resetCredits();
 
             setUserMenuOpen(false);
@@ -171,17 +172,65 @@ export default function PlaystoreWorkspaceSidebar({
         }
     };
 
-    // Backend User model fields
+    const handleOpenAnalysis = (item) => {
+        const queryId = item.id;
+        const status = item.status?.toLowerCase();
+
+        setMobileOpen(false);
+
+        if (status === "completed") {
+            router.push(`/playstore/${queryId}/report`);
+        } else {
+            router.push(`/playstore/${queryId}`);
+        }
+    };
+
+    const handleSortChange = (value) => {
+        setSortBy(value);
+        setSortMenuOpen(false);
+    };
+
+    const handleSearchToggle = () => {
+        setSearchOpen((previous) => {
+            if (previous) {
+                setSearchQuery("");
+            }
+
+            return !previous;
+        });
+
+        setSortMenuOpen(false);
+    };
+
     const userName =
         user?.display_name ||
         user?.full_name ||
         "My Account";
 
     const userEmail = user?.email || "";
-
     const userPhoto = user?.photo_url || null;
-
     const userInitial = userName.charAt(0).toUpperCase();
+
+    const getStatusColor = (status) => {
+        switch (status?.toLowerCase()) {
+            case "completed":
+                return "bg-[#34A853]";
+            case "failed":
+                return "bg-red-400";
+            case "created":
+            case "queued":
+            case "pending":
+            case "processing":
+            case "running":
+                return "bg-amber-400";
+            default:
+                return "bg-white/30";
+        }
+    };
+
+    const activeSortLabel =
+        sortOptions.find((option) => option.value === sortBy)?.label ||
+        "Most recent";
 
     return (
         <>
@@ -270,13 +319,6 @@ export default function PlaystoreWorkspaceSidebar({
                             <span className="block text-[15px] font-bold tracking-tight text-white">
                                 ProblemPulseAI
                             </span>
-
-                            {/* <div className="mt-1 flex items-center gap-1.5">
-                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4500]" />
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.13em] text-orange-100/65">
-                                    Playstore Workspace
-                                </span>
-                            </div> */}
                         </div>
                     </Link>
 
@@ -300,23 +342,23 @@ export default function PlaystoreWorkspaceSidebar({
                         </motion.span>
                     </button>
                 </div>
+
                 {/* Navigation */}
-                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2">
                     {loading ? (
                         <div className="flex justify-center px-2 py-3 text-[#B9DCC2]">
                             <Loader2 size={18} className="animate-spin" />
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-5">
+                        <div className="flex min-h-0 flex-1 flex-col gap-3">
 
                             {/* Other Workspaces */}
-                            <div>
-                                {/* Fixed-height heading wrapper: identical height in both states */}
-                                <div className="mb-2 flex h-4 items-center">
+                            <div className="shrink-0">
+                                <div className="mb-2 flex h-5 items-center">
                                     {collapsed ? (
                                         <div className="mx-auto h-px w-6 bg-white/15" />
                                     ) : (
-                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-[#B9DCC2]/45 whitespace-nowrap">
+                                        <p className="px-3 text-[11px] font-semibold uppercase leading-none tracking-widest whitespace-nowrap text-[#B9DCC2]">
                                             Other Workspaces
                                         </p>
                                     )}
@@ -345,7 +387,6 @@ export default function PlaystoreWorkspaceSidebar({
                                                         : "border-transparent text-[#B9DCC2]/70 hover:border-white/10 hover:bg-white/5 hover:text-white"
                                                     }`}
                                             >
-                                                {/* Active indicator bar */}
                                                 {isActive && (
                                                     <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#34A853]" />
                                                 )}
@@ -375,10 +416,14 @@ export default function PlaystoreWorkspaceSidebar({
                                 onClick={() => setMobileOpen(false)}
                                 title={collapsed ? "Start New Analysis" : undefined}
                                 aria-label="Start New Analysis"
-                                className={`flex h-11 items-center justify-center rounded-md bg-gradient-to-r from-[#188038] to-[#34A853] text-sm font-semibold text-white shadow-md shadow-green-950/20 transition-all hover:brightness-110 ${collapsed ? "gap-0 px-0" : "gap-2.5 px-3"
+                                className={`flex h-11 shrink-0 items-center justify-center rounded-md bg-linear-to-r from-[#188038] to-[#34A853] text-sm font-semibold text-white shadow-md shadow-green-950/20 transition-all hover:brightness-110 ${collapsed ? "gap-0 px-0" : "gap-2.5 px-3"
                                     }`}
                             >
-                                <Plus size={18} strokeWidth={2.5} className="shrink-0" />
+                                <Plus
+                                    size={18}
+                                    strokeWidth={2.5}
+                                    className="shrink-0"
+                                />
 
                                 <span
                                     aria-hidden={collapsed}
@@ -389,36 +434,260 @@ export default function PlaystoreWorkspaceSidebar({
                             </Link>
 
                             {/* Divider */}
-                            <div className="border-t border-white/10" />
+                            <div className="shrink-0 border-t border-white/10" />
 
-                            {/* Play Store Menu */}
-                            <div>
-                                {/* Fixed-height heading wrapper: identical height in both states */}
-                                <div className="mb-2 flex h-4 items-center">
+                            {/* Play Store History */}
+                            <div className="flex min-h-0 flex-1 flex-col">
+                                {/* History Header */}
+                                <div className="mb-3 flex h-5 shrink-0 items-center justify-between gap-1">
                                     {collapsed ? (
                                         <div className="mx-auto h-px w-6 bg-white/15" />
                                     ) : (
-                                        <p className="px-3 text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-[#B9DCC2]/45 whitespace-nowrap">
-                                            Play Store
-                                        </p>
+                                        <>
+                                            <p className="min-w-0 px-3 text-[11px] font-semibold uppercase leading-none tracking-widest whitespace-nowrap text-[#B9DCC2]">
+                                                My analyses <span className="text-[8px] border-emerald-700 border p-1 rounded-full">{analyses.length}</span>
+                                            </p>
+
+                                            <div className="flex shrink-0 items-center gap-0.5">
+                                                {/* Sort */}
+                                                <div className="relative">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setSortMenuOpen((prev) => !prev);
+                                                            setSearchOpen(false);
+                                                            setSearchQuery("");
+                                                        }}
+                                                        title={`Sort: ${activeSortLabel}`}
+                                                        aria-label="Sort analyses"
+                                                        aria-expanded={sortMenuOpen}
+                                                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${sortMenuOpen
+                                                            ? "bg-white/10 text-white"
+                                                            : "text-[#B9DCC2]/55 hover:bg-white/10 hover:text-white"
+                                                            }`}
+                                                    >
+                                                        <ArrowUpDown size={14} />
+                                                    </button>
+
+                                                    <AnimatePresence>
+                                                        {sortMenuOpen && (
+                                                            <motion.div
+                                                                initial={{ opacity: 0, y: -5, scale: 0.97 }}
+                                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                                exit={{ opacity: 0, y: -5, scale: 0.97 }}
+                                                                transition={{ duration: 0.14 }}
+                                                                className="absolute right-0 top-full z-[60] mt-2 w-44 overflow-hidden rounded-lg border border-[#31543B] bg-[#1B3524] p-1.5 shadow-xl"
+                                                            >
+                                                                <p className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-[#B9DCC2]/40">
+                                                                    Sort by
+                                                                </p>
+
+                                                                {sortOptions.map((option) => (
+                                                                    <button
+                                                                        key={option.value}
+                                                                        type="button"
+                                                                        onClick={() => handleSortChange(option.value)}
+                                                                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${sortBy === option.value
+                                                                            ? "bg-[#34A853]/15 font-semibold text-[#6DE08C]"
+                                                                            : "text-[#D5EBDD]/75 hover:bg-white/5 hover:text-white"
+                                                                            }`}
+                                                                    >
+                                                                        {option.label}
+
+                                                                        {sortBy === option.value && (
+                                                                            <span className="h-1.5 w-1.5 rounded-full bg-[#5BD07D]" />
+                                                                        )}
+                                                                    </button>
+                                                                ))}
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
+                                                </div>
+
+                                                {/* Search */}
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSearchToggle}
+                                                    title={searchOpen ? "Close search" : "Search analyses"}
+                                                    aria-label={searchOpen ? "Close search" : "Search analyses"}
+                                                    className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${searchOpen
+                                                        ? "bg-white/10 text-white"
+                                                        : "text-[#B9DCC2]/55 hover:bg-white/10 hover:text-white"
+                                                        }`}
+                                                >
+                                                    {searchOpen ? (
+                                                        <X size={14} />
+                                                    ) : (
+                                                        <Search size={14} />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </>
                                     )}
                                 </div>
 
-                                <nav className="flex flex-col gap-2">
-                                    {renderMenuItems()}
-                                </nav>
-                            </div>
+                                {/* Search Input */}
+                                <AnimatePresence>
+                                    {searchOpen && !collapsed && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            transition={{ duration: 0.18 }}
+                                            className="shrink-0 overflow-hidden"
+                                        >
+                                            <div className="mb-2 flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 focus-within:border-[#34A853]/50">
+                                                <Search
+                                                    size={13}
+                                                    className="shrink-0 text-[#B9DCC2]/45"
+                                                />
 
+                                                <input
+                                                    type="text"
+                                                    value={searchQuery}
+                                                    onChange={(event) =>
+                                                        setSearchQuery(event.target.value)
+                                                    }
+                                                    placeholder="Search analyses..."
+                                                    autoFocus
+                                                    className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-[#B9DCC2]/35"
+                                                />
+
+                                                {searchQuery && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSearchQuery("")}
+                                                        aria-label="Clear search"
+                                                        className="shrink-0 text-[#B9DCC2]/45 hover:text-white"
+                                                    >
+                                                        <X size={13} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+
+                                {/* History List */}
+                                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                                    {isLoadingAnalyses ? (
+                                        <div className="flex justify-center py-6">
+                                            <Loader2
+                                                size={16}
+                                                className="animate-spin text-[#B9DCC2]/60"
+                                            />
+                                        </div>
+                                    ) : isAnalysesError ? (
+                                        !collapsed && (
+                                            <p className="px-3 py-4 text-xs text-[#B9DCC2]/45">
+                                                Couldn't load analyses.
+                                            </p>
+                                        )
+                                    ) : filteredAnalyses.length === 0 ? (
+                                        !collapsed && (
+                                            <div className="flex flex-col items-center px-3 py-7 text-center">
+                                                {searchQuery.trim() ? (
+                                                    <>
+                                                        <Search
+                                                            size={19}
+                                                            className="mb-2 text-[#B9DCC2]/30"
+                                                        />
+                                                        <p className="text-xs font-medium text-[#B9DCC2]/55">
+                                                            No matching analyses
+                                                        </p>
+                                                        <p className="mt-1 text-[10px] text-[#B9DCC2]/35">
+                                                            Try a different search.
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Clock3
+                                                            size={20}
+                                                            className="mb-2 text-[#B9DCC2]/30"
+                                                        />
+                                                        <p className="text-xs font-medium text-[#B9DCC2]/55">
+                                                            No analyses yet
+                                                        </p>
+                                                        <p className="mt-1 text-[10px] text-[#B9DCC2]/35">
+                                                            Your recent analyses will appear here.
+                                                        </p>
+                                                    </>
+                                                )}
+                                            </div>
+                                        )
+                                    ) : (
+                                        <div className="flex flex-col gap-1">
+                                            {filteredAnalyses.map((item) => {
+                                                const status =
+                                                    item.status?.toLowerCase();
+
+                                                const queryId = item.id;
+                                                const title = getAnalysisTitle(item);
+
+                                                const isActive =
+                                                    pathname.includes(
+                                                        `/analysis/${queryId}`
+                                                    );
+
+                                                return (
+                                                    <button
+                                                        key={queryId}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleOpenAnalysis(item)
+                                                        }
+                                                        title={collapsed ? title : undefined}
+                                                        aria-label={`Open ${title}`}
+                                                        className={`group flex w-full min-w-0 items-center overflow-hidden rounded-lg text-left transition-colors ${collapsed
+                                                            ? "mx-auto h-11 w-11 justify-center px-0"
+                                                            : "min-h-11 gap-2.5 px-3 py-2"
+                                                            } ${isActive
+                                                                ? "bg-[#34A853]/15 text-white"
+                                                                : "text-[#B9DCC2]/65 hover:bg-white/5 hover:text-white"
+                                                            }`}
+                                                    >
+                                                        <span
+                                                            className={`h-2 w-2 shrink-0 rounded-full ${getStatusColor(status)}`}
+                                                        />
+
+                                                        {!collapsed && (
+                                                            <>
+                                                                <div className="min-w-0 flex-1">
+                                                                    <p className="truncate text-xs font-medium">
+                                                                        {title}
+                                                                    </p>
+
+                                                                    <p className="mt-0.5 text-[10px] capitalize text-[#B9DCC2]/40">
+                                                                        {status || "Unknown"}
+                                                                    </p>
+                                                                </div>
+
+                                                                <ChevronRight
+                                                                    size={13}
+                                                                    className={`shrink-0 transition-all ${isActive
+                                                                        ? "text-[#5BD07D]"
+                                                                        : "text-white/20 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100"
+                                                                        }`}
+                                                                />
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
                 </div>
 
                 {/* Bottom Section */}
                 {!loading && (
-                    <div className="relative z-20 shrink-0 px-3 pt-4 pb-3">
+                    <div className="relative z-20 shrink-0 px-3 pt-2 pb-3">
                         {/* Credits */}
                         {user && (
-                            <div className="mb-3 overflow-hidden">
+                            <div className="mb-2 overflow-hidden">
                                 <WorkspaceCreditCard
                                     collapsed={collapsed}
                                     onTopUp={() => {
@@ -515,7 +784,7 @@ export default function PlaystoreWorkspaceSidebar({
                                     }
                                     title={collapsed ? userName : undefined}
                                     aria-expanded={userMenuOpen}
-                                    className="flex w-full items-center gap-3 overflow-hidden rounded-lg px-1.5 py-3 text-left transition-colors hover:bg-white/10"
+                                    className="flex w-full items-center gap-3 overflow-hidden rounded-lg px-1.5 py-2.5 text-left transition-colors hover:bg-white/10"
                                 >
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#34A853]/40 bg-gradient-to-br from-[#188038] to-[#34A853] text-sm font-bold text-white">
                                         {userPhoto ? (
