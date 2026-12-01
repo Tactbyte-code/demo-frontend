@@ -140,9 +140,10 @@ export default function RedditWorkspaceTopbar({
 
         if (onDownloadPDF) {
             onDownloadPDF();
-        } else {
-            window.print();
+            return;
         }
+
+        window.print();
     };
 
     return (
@@ -198,8 +199,8 @@ export default function RedditWorkspaceTopbar({
                         }}
                         aria-expanded={exportOpen}
                         className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 transition ${exportOpen
-                                ? "border-[#FFB999] bg-[#FFECE3]"
-                                : "border-[#FFD5C2] bg-[#FFF5F0] hover:border-[#FFB999] hover:bg-[#FFECE3]"
+                            ? "border-[#FFB999] bg-[#FFECE3]"
+                            : "border-[#FFD5C2] bg-[#FFF5F0] hover:border-[#FFB999] hover:bg-[#FFECE3]"
                             }`}
                     >
                         <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-[#FF4500]">
@@ -280,8 +281,8 @@ export default function RedditWorkspaceTopbar({
                         aria-label="Notifications"
                         aria-expanded={notifOpen}
                         className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${notifOpen
-                                ? "bg-[#FFECE3] text-[#FF4500]"
-                                : "text-slate-500 hover:bg-[#FFF5F0] hover:text-[#FF4500]"
+                            ? "bg-[#FFECE3] text-[#FF4500]"
+                            : "text-slate-500 hover:bg-[#FFF5F0] hover:text-[#FF4500]"
                             }`}
                     >
                         <Bell size={19} />
@@ -343,8 +344,8 @@ export default function RedditWorkspaceTopbar({
                                                 <div
                                                     key={n.id}
                                                     className={`flex gap-3 px-4 py-3 transition hover:bg-[#FFF8F5] ${n.unread
-                                                            ? "bg-[#FFFAF7]"
-                                                            : ""
+                                                        ? "bg-[#FFFAF7]"
+                                                        : ""
                                                         }`}
                                                 >
                                                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFECE3] text-[#FF4500]">
