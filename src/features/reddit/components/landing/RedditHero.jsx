@@ -49,68 +49,11 @@ const TITLE_MARGIN_IDLE = 60;
 const TITLE_MARGIN_ACTIVE = 112;
 
 // Distance (px) between the viewport top and the progress panel after scrolling.
-// Smaller value = the page scrolls further, so the panel sits higher on screen.
+// Keep in sync with the `scroll-mt-6` (24px) class on the progress panel.
 const SCROLL_TARGET_OFFSET = 24;
-
-// Duration (ms) of the scroll animation.
-const SCROLL_DURATION_MS = 1100;
-
-const easeInOutCubic = (t) =>
-    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-// Smoothly scrolls the window to `targetY`. Returns a cancel function.
-// The animation stops immediately if the user scrolls manually.
-const smoothScrollToY = (targetY, duration = SCROLL_DURATION_MS) => {
-    const startY = window.scrollY;
-    const distance = targetY - startY;
-
-    if (Math.abs(distance) < 2) return () => { };
-
-    let frameId = null;
-    let startTime = null;
-    let cancelled = false;
-
-    const cleanup = () => {
-        cancelled = true;
-        if (frameId) cancelAnimationFrame(frameId);
-        window.removeEventListener("wheel", cleanup);
-        window.removeEventListener("touchstart", cleanup);
-        window.removeEventListener("keydown", cleanup);
-    };
-
-    const step = (now) => {
-        if (cancelled) return;
-        if (startTime === null) startTime = now;
-
-        const progress = Math.min((now - startTime) / duration, 1);
-        window.scrollTo(0, startY + distance * easeInOutCubic(progress));
-
-        if (progress < 1) {
-            frameId = requestAnimationFrame(step);
-        } else {
-            cleanup();
-        }
-    };
-
-    window.addEventListener("wheel", cleanup, { passive: true });
-    window.addEventListener("touchstart", cleanup, { passive: true });
-    window.addEventListener("keydown", cleanup);
-
-    frameId = requestAnimationFrame(step);
-
-    return cleanup;
-};
 
 // Breathing room (px) kept below the progress panel.
 const PROGRESS_BOTTOM_GAP = 48;
-
-// Asks ProductHeader to stay hidden while the inline analysis is displayed.
-const setProductHeaderLock = (locked) => {
-    if (typeof window === "undefined") return;
-    window.dispatchEvent(
-        new CustomEvent("product-header:lock", { detail: { locked } })
-    );
-};
 
 export default function RedditHero() {
     const router = useRouter();
@@ -302,16 +245,6 @@ export default function RedditHero() {
         }
     };
 
-    // While an inline analysis is active, keep the navbar hidden.
-    // The lock is released when the analysis is reset or the hero unmounts.
-    useEffect(() => {
-        if (!activeQueryId) return;
-
-        setProductHeaderLock(true);
-
-        return () => setProductHeaderLock(false);
-    }, [activeQueryId]);
-
     // Keep only as much empty space below the progress panel as is needed
     // for the page to scroll the panel to its target position. As the panel
     // grows (steps, guest preview), the spacer shrinks, so the document height
@@ -347,31 +280,19 @@ export default function RedditHero() {
         };
     }, [activeQueryId]);
 
-    // Smoothly scroll the progress panel towards the top of the viewport
-    // when the analysis starts. The delay lets the heading's push-down
-    // animation and the panel's fade-in finish, so the target is measured
-    // against the final layout.
+    // Scroll to the progress panel when the analysis starts. The delay lets the
+    // heading's push-down animation and the panel's fade-in finish, so the
+    // target is measured against the final layout. ProductHeader treats this
+    // programmatic downward scroll as an intent to hide, so the navbar slides
+    // out with it.
     useEffect(() => {
         if (!activeQueryId) return;
 
-        let cancelScroll = null;
-
-        const timeout = setTimeout(() => {
-            const el = progressRef.current;
-            if (!el) return;
-
-            const targetY =
-                el.getBoundingClientRect().top +
-                window.scrollY -
-                SCROLL_TARGET_OFFSET;
-
-            cancelScroll = smoothScrollToY(Math.max(0, targetY));
+        const timeoutId = setTimeout(() => {
+            scrollToSection("reddit-analysis-progress");
         }, 350);
 
-        return () => {
-            clearTimeout(timeout);
-            cancelScroll?.();
-        };
+        return () => clearTimeout(timeoutId);
     }, [activeQueryId]);
 
     // The progress component reports completion.

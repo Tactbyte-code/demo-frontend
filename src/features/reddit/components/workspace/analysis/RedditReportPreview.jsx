@@ -15,6 +15,7 @@ import {
     ListChecks,
     Activity,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 const tabs = [
     { label: "Overview", icon: BarChart3, active: true },
@@ -54,6 +55,22 @@ export default function RedditReportPreview({
     subreddits = "r/etsysellers, r/etsy, r/walmartcomplaints, r/ups, r/amazonprime",
     onLoginClick,
 }) {
+    const promptRef = useRef(null);
+
+    // Bring the login prompt to the centre of the viewport when the preview
+    // appears. The short delay lets the layout settle first, so the position
+    // is measured against the final layout.
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            promptRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+        }, 150);
+
+        return () => clearTimeout(timeoutId);
+    }, []);
+
     return (
         <div className="relative mt-8 w-full">
             {/* Report Ready Banner */}
@@ -138,8 +155,8 @@ export default function RedditReportPreview({
                                 <div
                                     key={tab.label}
                                     className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-3 text-xs font-semibold sm:text-sm ${tab.active
-                                            ? "bg-[#F04A12] text-white shadow-sm"
-                                            : "text-slate-500"
+                                        ? "bg-[#F04A12] text-white shadow-sm"
+                                        : "text-slate-500"
                                         }`}
                                 >
                                     <Icon size={15} />
@@ -148,8 +165,8 @@ export default function RedditReportPreview({
                                     {tab.count !== undefined && (
                                         <span
                                             className={`rounded-full px-1.5 py-0.5 text-[10px] ${tab.active
-                                                    ? "bg-white/20 text-white"
-                                                    : "bg-orange-100 text-orange-700"
+                                                ? "bg-white/20 text-white"
+                                                : "bg-orange-100 text-orange-700"
                                                 }`}
                                         >
                                             {tab.count}
@@ -313,7 +330,10 @@ export default function RedditReportPreview({
 
             {/* Unlock Overlay */}
             <div className="absolute inset-x-0 bottom-0 top-[150px] z-10 flex items-center justify-center px-4 py-8 sm:top-[145px]">
-                <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#29201D] p-7 text-center shadow-2xl shadow-black/30 sm:p-9">
+                <div
+                    ref={promptRef}
+                    className="w-full max-w-md rounded-lg border border-white/10 bg-[#29201D] p-7 text-center shadow-2xl shadow-black/30 sm:p-9"
+                >
                     <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-md border border-orange-400/20 bg-orange-400/10">
                         <LockKeyhole size={28} className="text-orange-400" />
                     </div>
@@ -349,4 +369,4 @@ export default function RedditReportPreview({
             </div>
         </div>
     );
-}
+};
