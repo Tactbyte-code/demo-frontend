@@ -23,7 +23,7 @@ export default function ValidateIdeaReportPage() {
 
     const handleBackButton = () => {
       // 2. When the user clicks the browser back button, intercept it and route to the dashboard
-      router.replace('/validate-idea/analysis')
+      router.replace('/validate-idea')
     }
 
     window.addEventListener('popstate', handleBackButton)
