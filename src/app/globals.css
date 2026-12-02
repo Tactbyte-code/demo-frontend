@@ -812,3 +812,497 @@ section {
     text-decoration: none !important;
   }
 }
+
+
+/* Validate Idea PDF report */
+
+.validate-print-report {
+    display: none;
+}
+
+@page {
+    size: A4;
+    margin: 14mm 13mm 16mm;
+}
+
+@media print {
+    html,
+    body {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    .validate-print-report,
+    .validate-print-report * {
+        visibility: visible !important;
+    }
+
+    .validate-print-report {
+        display: block !important;
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        color: #25202e;
+        background: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 10px;
+        line-height: 1.55;
+    }
+
+    .validate-print-report * {
+        box-sizing: border-box;
+    }
+
+    .validate-print-cover {
+        position: relative;
+        display: flex;
+        min-height: 255mm;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        padding: 18mm 15mm 14mm;
+        color: #ffffff;
+        background: #281344 !important;
+        page-break-after: always;
+        break-after: page;
+    }
+
+    .validate-print-brand {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+
+    .validate-print-cover-content {
+        max-width: 155mm;
+    }
+
+    .validate-print-eyebrow {
+        margin-bottom: 12px;
+        color: #d8b4fe;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    .validate-print-cover h1 {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 800;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .validate-print-cover-description {
+        max-width: 125mm;
+        margin-top: 16px;
+        color: #e9ddf5;
+        font-size: 13px;
+    }
+
+    .validate-print-verdict {
+        display: flex;
+        width: 100%;
+        max-width: 125mm;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        margin-top: 28mm;
+        padding: 10mm;
+        border: 1px solid #ffffff35;
+        border-radius: 12px;
+        background: #ffffff12 !important;
+    }
+
+    .validate-print-verdict span {
+        color: #e9ddf5;
+        font-size: 11px;
+    }
+
+    .validate-print-verdict strong {
+        font-size: 42px;
+        line-height: 1.1;
+    }
+
+    .validate-print-verdict b {
+        color: #e9d5ff;
+        font-size: 14px;
+    }
+
+    .validate-print-cover-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 6mm;
+        border-top: 1px solid #ffffff35;
+        color: #e9ddf5;
+        font-size: 9px;
+    }
+
+    .validate-print-section {
+        margin-bottom: 12mm;
+    }
+
+    .validate-print-section-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 5mm;
+        padding-bottom: 3mm;
+        border-bottom: 1px solid #e9d5ff;
+        break-after: avoid;
+    }
+
+    .validate-print-section-heading > span {
+        display: flex;
+        width: 27px;
+        height: 27px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        color: #ffffff;
+        background: #7024e8 !important;
+        font-size: 10px;
+        font-weight: 800;
+    }
+
+    .validate-print-section-heading h2 {
+        margin: 0;
+        color: #281344;
+        font-size: 17px;
+        font-weight: 800;
+    }
+
+    .validate-print-card {
+        margin-bottom: 4mm;
+        padding: 4mm;
+        border: 1px solid #e9e1f0;
+        border-radius: 8px;
+        background: #ffffff;
+        break-inside: avoid;
+    }
+
+    .validate-print-card h3 {
+        margin: 0 0 3mm;
+        color: #281344;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .validate-print-card h4,
+    .validate-print-detail h4 {
+        margin: 3mm 0 1.5mm;
+        color: #3d2854;
+        font-size: 9px;
+        font-weight: 800;
+    }
+
+    .validate-print-card p,
+    .validate-print-detail p {
+        margin: 1.5mm 0;
+        overflow-wrap: anywhere;
+    }
+
+    .validate-print-muted {
+        color: #77717f;
+        font-size: 9px;
+    }
+
+    .validate-print-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3mm;
+    }
+
+    .validate-print-metric {
+        min-width: 0;
+        padding: 3mm;
+        border: 1px solid #eee8f4;
+        border-radius: 6px;
+        background: #faf8fc !important;
+    }
+
+    .validate-print-metric span,
+    .validate-print-metric small {
+        display: block;
+        color: #77717f;
+        font-size: 8px;
+    }
+
+    .validate-print-metric strong {
+        display: block;
+        margin: 1mm 0;
+        color: #281344;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .validate-print-metric small {
+        margin-top: 1mm;
+    }
+
+    .validate-print-two-column {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3mm;
+    }
+
+    .validate-print-list {
+        margin: 0;
+        padding-left: 5mm;
+    }
+
+    .validate-print-list li {
+        margin-bottom: 2mm;
+        padding-left: 1mm;
+    }
+
+    .validate-print-table {
+        width: 100%;
+        margin: 2mm 0;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 8px;
+    }
+
+    .validate-print-table th {
+        color: #ffffff;
+        background: #3d2854 !important;
+        font-weight: 700;
+        text-align: left;
+    }
+
+    .validate-print-table th,
+    .validate-print-table td {
+        padding: 2.5mm;
+        border: 1px solid #e9e1f0;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+    }
+
+    .validate-print-table tr {
+        break-inside: avoid;
+    }
+
+    .validate-print-score-row {
+        margin-top: 4mm;
+        padding-bottom: 3mm;
+        border-bottom: 1px solid #eee8f4;
+        break-inside: avoid;
+    }
+
+    .validate-print-score-row-heading {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 2mm;
+    }
+
+    .validate-print-score-row-heading strong {
+        color: #281344;
+        font-size: 9px;
+    }
+
+    .validate-print-score-row-heading span {
+        flex-shrink: 0;
+        color: #7024e8;
+        font-weight: 800;
+    }
+
+    .validate-print-score-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .validate-print-score-bar > div {
+        height: 6px;
+        flex: 1;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #eee8f4 !important;
+    }
+
+    .validate-print-score-bar > div > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #8b5cf6 !important;
+    }
+
+    .validate-print-score-bar strong {
+        min-width: 25px;
+        color: #281344;
+        font-size: 8px;
+        text-align: right;
+    }
+
+    .validate-print-inline-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2mm 4mm;
+        margin: 2mm 0;
+        color: #77717f;
+        font-size: 8px;
+    }
+
+    .validate-print-inline-meta span {
+        overflow-wrap: anywhere;
+    }
+
+    .validate-print-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 4mm;
+    }
+
+    .validate-print-detail {
+        padding: 4mm;
+        border: 1px solid #e9e1f0;
+        border-radius: 8px;
+        break-inside: auto;
+    }
+
+    .validate-print-detail-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 2mm;
+        break-after: avoid;
+    }
+
+    .validate-print-detail-heading h3 {
+        margin: 0;
+        color: #281344;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .validate-print-detail-heading strong {
+        flex-shrink: 0;
+        color: #7024e8;
+        font-size: 11px;
+    }
+
+    .validate-print-detail > .validate-print-card {
+        margin-top: 3mm;
+        background: #faf8fc;
+    }
+
+    .validate-print-subsection {
+        padding: 3mm 0;
+        border-top: 1px solid #eee8f4;
+        break-inside: avoid;
+    }
+
+    .validate-print-subsection:first-child {
+        border-top: 0;
+    }
+
+    .validate-print-evidence,
+    .validate-print-competitor {
+        margin-top: 3mm;
+        padding-top: 3mm;
+        border-top: 1px solid #eee8f4;
+        break-inside: avoid;
+    }
+
+    .validate-print-evidence:first-child,
+    .validate-print-competitor:first-child {
+        border-top: 0;
+    }
+
+    .validate-print-evidence a,
+    .validate-print-competitor a,
+    .validate-print-source a {
+        display: block;
+        margin-top: 1mm;
+        color: #7024e8;
+        font-size: 8px;
+        overflow-wrap: anywhere;
+        text-decoration: underline;
+    }
+
+    .validate-print-source {
+        padding: 3mm 0;
+        border-bottom: 1px solid #eee8f4;
+        break-inside: avoid;
+    }
+
+    .validate-print-source:last-child {
+        border-bottom: 0;
+    }
+
+    .validate-print-source strong,
+    .validate-print-source span {
+        display: block;
+    }
+
+    .validate-print-source strong {
+        color: #281344;
+        font-size: 9px;
+    }
+
+    .validate-print-source span {
+        color: #77717f;
+        font-size: 8px;
+    }
+
+    .validate-print-disclaimer {
+        margin-top: 8mm;
+        padding: 4mm;
+        border: 1px solid #e9d5ff;
+        border-left: 3px solid #7024e8;
+        border-radius: 6px;
+        background: #faf8fc !important;
+        break-inside: avoid;
+    }
+
+    .validate-print-disclaimer strong {
+        color: #281344;
+        font-size: 10px;
+    }
+
+    .validate-print-disclaimer p {
+        margin-top: 2mm;
+        color: #62596d;
+        font-size: 8px;
+    }
+
+    .validate-print-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8mm;
+        padding-top: 3mm;
+        border-top: 1px solid #e9e1f0;
+        color: #8a8293;
+        font-size: 8px;
+    }
+
+    .validate-print-report a {
+        color: #7024e8 !important;
+    }
+
+    .validate-print-section,
+    .validate-print-card,
+    .validate-print-detail,
+    .validate-print-source,
+    .validate-print-evidence,
+    .validate-print-competitor,
+    .validate-print-score-row {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}

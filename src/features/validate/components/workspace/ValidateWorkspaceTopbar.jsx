@@ -153,14 +153,19 @@ export default function ValidateWorkspaceTopbar({
 
     const handleDownloadPDF = () => {
         setExportOpen(false);
-
-        if (onDownloadPDF) {
-            onDownloadPDF();
-            return;
-        }
-
         window.print();
     };
+
+    // const handleDownloadPDF = () => {
+    //     setExportOpen(false);
+
+    //     if (onDownloadPDF) {
+    //         onDownloadPDF();
+    //         return;
+    //     }
+
+    //     window.print();
+    // };
 
     return (
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E9DDF5] bg-white/80 px-5 backdrop-blur-md sm:px-8">
@@ -215,8 +220,8 @@ export default function ValidateWorkspaceTopbar({
                         }}
                         aria-expanded={exportOpen}
                         className={`flex items-center gap-2 rounded-md border px-1.5 py-1.5 transition ${exportOpen
-                                ? "border-[#D8B4FE] bg-[#F3E8FF]"
-                                : "border-[#E9D5FF] bg-[#FAF5FF] hover:border-[#D8B4FE] hover:bg-[#F3E8FF]"
+                            ? "border-[#D8B4FE] bg-[#F3E8FF]"
+                            : "border-[#E9D5FF] bg-[#FAF5FF] hover:border-[#D8B4FE] hover:bg-[#F3E8FF]"
                             }`}
                     >
                         <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-white text-[#7E22CE]">
@@ -297,8 +302,8 @@ export default function ValidateWorkspaceTopbar({
                         aria-label="Notifications"
                         aria-expanded={notifOpen}
                         className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${notifOpen
-                                ? "bg-[#F3E8FF] text-[#7E22CE]"
-                                : "text-slate-500 hover:bg-[#FAF5FF] hover:text-[#7E22CE]"
+                            ? "bg-[#F3E8FF] text-[#7E22CE]"
+                            : "text-slate-500 hover:bg-[#FAF5FF] hover:text-[#7E22CE]"
                             }`}
                     >
                         <Bell size={19} />
@@ -360,8 +365,8 @@ export default function ValidateWorkspaceTopbar({
                                                 <div
                                                     key={n.id}
                                                     className={`flex gap-3 px-4 py-3 transition hover:bg-[#FCF9FF] ${n.unread
-                                                            ? "bg-[#FDFBFF]"
-                                                            : ""
+                                                        ? "bg-[#FDFBFF]"
+                                                        : ""
                                                         }`}
                                                 >
                                                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3E8FF] text-[#7E22CE]">

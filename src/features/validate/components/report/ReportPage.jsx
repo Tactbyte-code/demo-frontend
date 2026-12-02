@@ -6,6 +6,7 @@ import ReportView from './ReportView';
 import { ErrorState, LoadingState, StatusState } from './states';
 import { useGetSummary } from '../../hooks/useGetSummary';
 import { useCreditStore } from '@/store/useCreditStore';
+import PrintableValidateReport from '../workspace/analysis/pdf/PrintableValidateReport';
 
 export default function ReportPage({ queryId }) {
   const { data: summary, isPending, isError, error, refetch } = useGetSummary(queryId);
@@ -26,6 +27,11 @@ export default function ReportPage({ queryId }) {
 
   return (
     <ReportProvider report={summary}>
+      <PrintableValidateReport
+        summary={summary}
+        queryId={queryId}
+      />
+      
       <ReportView report={summary} queryId={queryId} onRefetch={refetch} />
     </ReportProvider>
   )

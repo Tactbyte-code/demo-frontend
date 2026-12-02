@@ -172,9 +172,9 @@ export default function RedditWorkspaceTopbar({
                         type="button"
                         onClick={onTopUp}
                         title="Top up credits"
-                        className="hidden items-center gap-2 rounded-lg border border-[#FFD5C2] bg-[#FFF5F0] px-3 py-1.5 transition hover:border-[#FFB999] hover:bg-[#FFECE3] sm:flex"
+                        className="hidden items-center gap-2 rounded-md border border-[#FFD5C2] bg-[#FFF5F0] px-1.5 py-1.5 transition hover:border-[#FFB999] hover:bg-[#FFECE3] sm:flex"
                     >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-[#FF4500]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-white text-[#FF4500]">
                             <Coins size={15} />
                         </span>
 
@@ -198,12 +198,12 @@ export default function RedditWorkspaceTopbar({
                             setNotifOpen(false);
                         }}
                         aria-expanded={exportOpen}
-                        className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 transition ${exportOpen
+                        className={`flex items-center gap-2 rounded-md border px-1.5 py-1.5 transition ${exportOpen
                             ? "border-[#FFB999] bg-[#FFECE3]"
                             : "border-[#FFD5C2] bg-[#FFF5F0] hover:border-[#FFB999] hover:bg-[#FFECE3]"
                             }`}
                     >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-[#FF4500]">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-white text-[#FF4500]">
                             <Share2 size={16} />
                         </span>
 
@@ -242,14 +242,14 @@ export default function RedditWorkspaceTopbar({
                                     scale: 0.97,
                                 }}
                                 transition={{ duration: 0.16 }}
-                                className="absolute right-0 top-full mt-2 w-56 origin-top-right overflow-hidden rounded-xl border border-[#FFE0D2] bg-white p-1.5 shadow-2xl shadow-orange-900/10"
+                                className="absolute right-0 top-full mt-1 w-56 origin-top-right overflow-hidden rounded-md border border-[#FFE0D2] bg-white p-1.5 shadow-2xl shadow-orange-900/10"
                             >
                                 <button
                                     type="button"
                                     onClick={handleDownloadPDF}
-                                    className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition hover:bg-[#FFF5F0]"
+                                    className="group flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition hover:bg-[#FFF5F0]"
                                 >
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent bg-[#FFF5F0] text-[#FF4500] transition group-hover:border-[#FFD5C2] group-hover:bg-white">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-transparent bg-[#FFF5F0] text-[#FF4500] transition group-hover:border-[#FFD5C2] group-hover:bg-white">
                                         <Download size={15} />
                                     </span>
 
@@ -280,7 +280,7 @@ export default function RedditWorkspaceTopbar({
                         }}
                         aria-label="Notifications"
                         aria-expanded={notifOpen}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${notifOpen
+                        className={`relative flex h-9 w-9 items-center justify-center rounded-md transition ${notifOpen
                             ? "bg-[#FFECE3] text-[#FF4500]"
                             : "text-slate-500 hover:bg-[#FFF5F0] hover:text-[#FF4500]"
                             }`}

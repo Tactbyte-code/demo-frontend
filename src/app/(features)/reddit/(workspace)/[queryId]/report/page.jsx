@@ -21,6 +21,7 @@ import { RSTATUS } from "@/utils/reddit/status";
 import { useAuthStore } from "@/store/authStore";
 import { useCreditStore } from "@/store/useCreditStore";
 import PrintableRedditReport from "@/features/reddit/components/workspace/analysis/pdf/PrintableRedditReport";
+import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
 
 // ── Config ────────────────────────────────────────────────────────────────
 const TABS = [
@@ -565,15 +566,38 @@ export default function RedditReportPage() {
     const authLoading = useAuthStore((s) => s.loading);
     const getCredits = useCreditStore((s) => s.getCredits);
 
+    const [showCreditPurchaseModal, setShowCreditPurchaseModal] = useState(false);
+
     const analysisPath = `/reddit/${queryId}`;
 
     const { data: queryData, isLoading: queryLoading } = useRedditQueryStatus(queryId);
     const isCompleted = queryData?.status === RSTATUS.COMPLETED;
 
-    const { data: summary, isLoading: resultLoading, isError: resultError } = useRedditResult(queryId, isCompleted && !!user);
+    const {
+        data: summary,
+        isLoading: resultLoading,
+        isError: resultError,
+        error: resultFetchError,
+        refetch: refetchReport,
+    } = useRedditResult(queryId, isCompleted && !!user);
+
     const { data: sources = [] } = useRedditPosts(queryId, isCompleted && !!user);
 
-    console.log('summary: ', summary);
+    // console.log('summary: ', summary);
+
+    const handlePurchaseSuccess = async () => {
+        await refetchReport();
+    };
+
+    const isInsufficientCredits =
+        resultFetchError?.response?.status === 402 &&
+        resultFetchError?.response?.data?.detail?.code === "INSUFFICIENT_CREDITS";
+
+    useEffect(() => {
+        if (isInsufficientCredits) {
+            setShowCreditPurchaseModal(true);
+        }
+    }, [isInsufficientCredits]);
 
     useEffect(() => {
         if (summary) {
@@ -630,15 +654,33 @@ export default function RedditReportPage() {
 
     if (resultError || !summary) {
         return (
-            <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
-                <p className="text-sm font-medium text-rose-600">We couldn&apos;t load this report.</p>
-                <button
-                    onClick={() => router.push("/reddit")}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-orange-300"
-                >
-                    <ArrowLeft size={16} /> Back
-                </button>
-            </div>
+            <>
+                <CreditPurchaseModal
+                    isOpen={showCreditPurchaseModal}
+                    onClose={() => setShowCreditPurchaseModal(false)}
+                    user={user}
+                    onPurchaseSuccess={handlePurchaseSuccess}
+                    redirectAfterPurchase={false}
+                />
+
+                <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
+                    <p className="text-sm font-medium text-slate-500">
+                        {isInsufficientCredits
+                            ? "You need more credits to access this report."
+                            : "We couldn't load this report."}
+                    </p>
+
+                    {!isInsufficientCredits && (
+                        <button
+                            onClick={() => router.push("/reddit")}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-orange-300"
+                        >
+                            <ArrowLeft size={16} />
+                            Back
+                        </button>
+                    )}
+                </div>
+            </>
         );
     }
 
