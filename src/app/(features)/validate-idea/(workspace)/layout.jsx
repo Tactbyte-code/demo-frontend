@@ -2,10 +2,10 @@
 "use client";
 
 import { useState } from "react";
-import WorkspaceSidebar from "@/features/validate/components/workspace/WorkspaceSidebar";
-import WorkspaceGuard from "@/features/validate/components/workspace/WorkspaceGuard";
-import WorkspaceTopbar from "@/features/validate/components/workspace/WorkspaceTopbar";
+import WorkspaceGuard from "@/features/validate/components/workspace/ValidateWorkspaceGuard";
+import WorkspaceTopbar from "@/features/validate/components/workspace/ValidateWorkspaceTopbar";
 import { motion } from "framer-motion";
+import ValidateWorkspaceSidebar from "@/features/validate/components/workspace/ValidateWorkspaceSidebar";
 
 export default function WorkspaceLayout({ children }) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -13,7 +13,7 @@ export default function WorkspaceLayout({ children }) {
     return (
         <WorkspaceGuard>
             <div className="min-h-screen bg-background">
-                <WorkspaceSidebar
+                <ValidateWorkspaceSidebar
                     collapsed={sidebarCollapsed}
                     onToggle={() => setSidebarCollapsed((prev) => !prev)}
                     onTopUp={() => setSidebarCollapsed(true)}

@@ -415,7 +415,7 @@ export default function RedditWorkspaceSidebar({
                             {/* My Analyses */}
                             <div className="flex min-h-0 flex-1 flex-col">
                                 {/* Section Header */}
-                                <div className="mb-3 flex h-8 shrink-0 items-center justify-between gap-1">
+                                <div className="mb-2 flex h-8 shrink-0 items-center justify-between gap-1">
                                     {collapsed ? (
                                         <div
                                             className="mx-auto flex h-8 w-8 items-center justify-center text-orange-100/65"
@@ -528,48 +528,47 @@ export default function RedditWorkspaceSidebar({
                                 </div>
 
                                 {/* Search Input */}
-                                <div
-                                    className={`grid shrink-0 overflow-hidden transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${searchOpen && !collapsed
-                                        ? "mb-2 grid-rows-[1fr] opacity-100"
-                                        : "mb-0 grid-rows-[0fr] opacity-0 pointer-events-none"
-                                        }`}
-                                    aria-hidden={!searchOpen || collapsed}
-                                >
-                                    <div className="min-h-0 overflow-hidden">
-                                        <div className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 focus-within:border-[#FF4500]/50">
-                                            <Search
-                                                size={14}
-                                                className="shrink-0 text-orange-100/40"
-                                            />
+                                <AnimatePresence>
+                                    {searchOpen && !collapsed && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            transition={{ duration: 0.18 }}
+                                            className="shrink-0 overflow-hidden"
+                                        >
+                                            <div className="mb-2 flex h-9 items-center gap-2 rounded-md border border-white/10 bg-white/5 px-2.5 focus-within:border-[#FF4500]/50">
+                                                <Search
+                                                    size={14}
+                                                    className="shrink-0 text-orange-100/40"
+                                                />
 
-                                            <input
-                                                type="text"
-                                                value={searchTerm}
-                                                onChange={(event) =>
-                                                    setSearchTerm(event.target.value)
-                                                }
-                                                placeholder="Search analyses..."
-                                                tabIndex={searchOpen && !collapsed ? 0 : -1}
-                                                className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-orange-100/35"
-                                            />
+                                                <input
+                                                    type="text"
+                                                    value={searchTerm}
+                                                    onChange={(event) => setSearchTerm(event.target.value)}
+                                                    placeholder="Search analyses..."
+                                                    autoFocus
+                                                    className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-orange-100/35"
+                                                />
 
-                                            {searchTerm && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSearchTerm("")}
-                                                    tabIndex={searchOpen && !collapsed ? 0 : -1}
-                                                    className="shrink-0 text-orange-100/45 hover:text-white"
-                                                    aria-label="Clear search"
-                                                >
-                                                    <XCircle size={14} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
+                                                {searchTerm && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSearchTerm("")}
+                                                        aria-label="Clear search"
+                                                        className="shrink-0 text-orange-100/45 hover:text-white"
+                                                    >
+                                                        <XCircle size={14} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
 
                                 {/* Query History */}
-                                <nav className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden">
+                                <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
                                     {isQueriesLoading ? (
                                         <div className="flex justify-center py-5">
                                             <Loader2
@@ -593,8 +592,7 @@ export default function RedditWorkspaceSidebar({
                                         )
                                     ) : (
                                         filteredQueries.map((item) => {
-                                            const isActive =
-                                                activeQueryId === item.id;
+                                            const isActive = activeQueryId === item.id;
 
                                             return (
                                                 <Link
@@ -603,16 +601,16 @@ export default function RedditWorkspaceSidebar({
                                                     onClick={() => setMobileOpen(false)}
                                                     title={collapsed ? item.query : undefined}
                                                     aria-label={item.query}
-                                                    className={`group relative flex min-h-10 shrink-0 items-center overflow-hidden rounded-lg border text-left transition-colors duration-200 ${collapsed
+                                                    className={`group relative flex shrink-0 items-center overflow-hidden rounded-md border text-left transition-colors duration-200 ${collapsed
                                                         ? "mx-auto h-10 w-10 justify-center px-0"
-                                                        : "w-full gap-2.5 px-3 py-2"
+                                                        : "w-full gap-2.5 px-3 py-1.5"
                                                         } ${isActive
                                                             ? "border-[#FF4500]/25 bg-[#FF4500]/10 text-white"
                                                             : "border-transparent text-orange-100/65 hover:border-white/10 hover:bg-white/5 hover:text-white"
                                                         }`}
                                                 >
                                                     {isActive && (
-                                                        <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#FF6A33]" />
+                                                        <span className="absolute left-0 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r-full bg-[#FF6A33]" />
                                                     )}
 
                                                     <MessageSquareText

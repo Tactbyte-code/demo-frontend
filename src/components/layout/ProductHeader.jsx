@@ -78,6 +78,8 @@ export default function ProductHeader() {
         enabled: !!user && activeFeature === "validate",
     });
 
+    console.log('validate queries: ', validateQueries);
+
     // Get the most recent query from the active feature.
     const latestQuery = useMemo(() => {
         let queries = [];
@@ -87,7 +89,9 @@ export default function ProductHeader() {
         } else if (activeFeature === "playstore") {
             queries = playstoreQueries;
         } else if (activeFeature === "validate") {
-            queries = validateQueries;
+            queries = Array.isArray(validateQueries?.items)
+                ? validateQueries.items
+                : [];
         }
 
         if (!Array.isArray(queries) || queries.length === 0) return null;
@@ -124,6 +128,8 @@ export default function ProductHeader() {
             router.push(getWorkspaceFallback());
             return;
         }
+
+        console.log('active feature: ', activeFeature);
 
         if (activeFeature === "reddit") {
             router.push(`/reddit/${queryId}/report`);
@@ -174,13 +180,24 @@ export default function ProductHeader() {
 
             setIsScrolled(currentScrollY > 30);
 
-            // While locked, scrolls that were not caused by the user
-            // (smooth scroll to a section, layout shifts, scroll clamping)
-            // must never reveal the navbar.
             const isUserScroll =
                 Date.now() - lastUserInputAt.current < USER_INPUT_WINDOW_MS;
 
+            // While locked, scrolls that were not caused by the user
+            // (smooth scroll to a section, layout shifts, scroll clamping)
+            // must never reveal the navbar.
             if (isLockedRef.current && !isUserScroll) {
+                setIsVisible(false);
+                squeezeScrollY.current = null;
+                lastScrollY.current = currentScrollY;
+                return;
+            }
+
+            // A programmatic downward scroll (e.g. scrollIntoView to a section)
+            // hides the navbar right away, just like a manual scroll down would,
+            // instead of waiting for the 300px threshold below. The header slides
+            // out through its normal animation, in sync with the scroll.
+            if (!isUserScroll && scrollDifference > 0 && currentScrollY > 30) {
                 setIsVisible(false);
                 squeezeScrollY.current = null;
                 lastScrollY.current = currentScrollY;
