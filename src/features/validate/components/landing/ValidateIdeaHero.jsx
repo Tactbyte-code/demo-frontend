@@ -63,12 +63,8 @@ const steps = [
 ];
 
 const normalizeStatus = (response) => {
-    const raw =
-        typeof response === "string" ? response : response?.status;
-
-    return typeof raw === "string"
-        ? raw.toUpperCase()
-        : undefined;
+    const raw = typeof response === "string" ? response : response?.status;
+    return typeof raw === "string" ? raw.toUpperCase() : undefined;
 };
 
 const ValidateIdeaHero = () => {
@@ -81,18 +77,10 @@ const ValidateIdeaHero = () => {
     const [activeQueryId, setActiveQueryId] = useState(null);
     const [activeQueryIsGuest, setActiveQueryIsGuest] = useState(false);
 
-    const [currentStage, setCurrentStage] = useState(
-        STATUS.INITIALIZED
-    );
-
-    const [currentStageLabel, setCurrentStageLabel] = useState(
-        STAGE_LABELS[STATUS.INITIALIZED]
-    );
-
+    const [currentStage, setCurrentStage] = useState(STATUS.INITIALIZED);
+    const [currentStageLabel, setCurrentStageLabel] = useState(STAGE_LABELS[STATUS.INITIALIZED]);
     const [statusFetched, setStatusFetched] = useState(false);
-
     const [hasError, setHasError] = useState(false);
-
     const [failureReason, setFailureReason] = useState(
         "An unexpected error occurred while analyzing your idea."
     );
@@ -108,7 +96,6 @@ const ValidateIdeaHero = () => {
     const authLoading = useAuthStore((state) => state.loading);
 
     const { mutateAsync: submitIdea } = useCreateQuery();
-
     const { mutateAsync: triggerGenerateContext } = useGenerateContext();
 
     const isCompleted = currentStage === STATUS.COMPLETED;
@@ -132,12 +119,7 @@ const ValidateIdeaHero = () => {
 
     // Submit the validation query and keep the user on the hero.
     const submitValidation = async (ideaText, isGuest = false) => {
-        const payload = {
-            idea: ideaText,
-        };
-
-        const data = await submitIdea(payload);
-
+        const data = await submitIdea({ idea: ideaText });
         const queryId = data?.id;
         const status = data?.status;
 
@@ -146,9 +128,7 @@ const ValidateIdeaHero = () => {
         }
 
         if (status !== "CREATED") {
-            throw new Error(
-                "Failed to start idea validation. Please try again."
-            );
+            throw new Error("Failed to start idea validation. Please try again.");
         }
 
         // Reset progress state for the newly created analysis.
@@ -158,9 +138,7 @@ const ValidateIdeaHero = () => {
         setCurrentStageLabel(STAGE_LABELS[STATUS.INITIALIZED]);
         setStatusFetched(false);
         setHasError(false);
-        setFailureReason(
-            "An unexpected error occurred while analyzing your idea."
-        );
+        setFailureReason("An unexpected error occurred while analyzing your idea.");
         setCompletedQueryId(null);
         setRequiresLogin(false);
     };
@@ -186,7 +164,6 @@ const ValidateIdeaHero = () => {
             // Authenticated users must have at least 66 credits.
             if (token) {
                 const hasEnoughCredits = await checkCreditsBeforeAnalysis();
-
                 if (!hasEnoughCredits) return;
             } else {
                 // Initialize a guest session only for anonymous visitors.
@@ -207,7 +184,6 @@ const ValidateIdeaHero = () => {
                 err.message ||
                 "Failed to submit validation query"
             );
-
             console.error("Query submission error:", err);
         } finally {
             setIsSubmitting(false);
@@ -216,10 +192,7 @@ const ValidateIdeaHero = () => {
 
     const handleIdeaChange = (e) => {
         setIdea(e.target.value);
-
-        if (error) {
-            setError("");
-        }
+        if (error) setError("");
 
         e.target.style.height = "auto";
         e.target.style.height = `${e.target.scrollHeight}px`;
@@ -235,13 +208,9 @@ const ValidateIdeaHero = () => {
                 setIsSubmitting(true);
 
                 const token = await getToken();
-
-                if (!token) {
-                    throw new Error("Authentication failed. Please try again.");
-                }
+                if (!token) throw new Error("Authentication failed. Please try again.");
 
                 const hasEnoughCredits = await checkCreditsBeforeAnalysis();
-
                 if (!hasEnoughCredits) {
                     setShowLoginModal(false);
                     return;
@@ -257,12 +226,10 @@ const ValidateIdeaHero = () => {
                     err.message ||
                     "Failed to submit validation query"
                 );
-
                 console.error("Validation submission error:", err);
             } finally {
                 setIsSubmitting(false);
             }
-
             return;
         }
 
@@ -272,16 +239,9 @@ const ValidateIdeaHero = () => {
         setClaimingReports(true);
 
         try {
-            await claimGuestReports({
-                feature: "validate",
-                reportId: completedQueryId,
-            });
-
+            await claimGuestReports({ feature: "validate", reportId: completedQueryId });
             setShowLoginModal(false);
-
-            router.replace(
-                `/validate-idea/${completedQueryId}/report`
-            );
+            router.replace(`/validate-idea/${completedQueryId}/report`);
         } catch (err) {
             console.error("Failed to claim guest report:", err);
             setShowLoginModal(false);
@@ -293,29 +253,15 @@ const ValidateIdeaHero = () => {
     // Determine the state of each pipeline step.
     const getStepState = (stepKey) => {
         const stepOrder = PIPELINE_STEPS.map((step) => step.key);
-
-        const mappedStage =
-            STATUS_TO_STEP[currentStage] ?? currentStage;
+        const mappedStage = STATUS_TO_STEP[currentStage] ?? currentStage;
 
         const currentIndex = stepOrder.indexOf(mappedStage);
         const targetIndex = stepOrder.indexOf(stepKey);
 
-        if (currentStage === STATUS.COMPLETED) {
-            return "completed";
-        }
-
-        if (currentIndex === -1) {
-            return "upcoming";
-        }
-
-        if (targetIndex < currentIndex) {
-            return "completed";
-        }
-
-        if (targetIndex === currentIndex) {
-            return "active";
-        }
-
+        if (currentStage === STATUS.COMPLETED) return "completed";
+        if (currentIndex === -1) return "upcoming";
+        if (targetIndex < currentIndex) return "completed";
+        if (targetIndex === currentIndex) return "active";
         return "upcoming";
     };
 
@@ -323,11 +269,9 @@ const ValidateIdeaHero = () => {
         (step) => getStepState(step.key) === "completed"
     ).length;
 
-    const handleUnlockReport = () => {
-        setShowLoginModal(true);
-    };
+    const handleUnlockReport = () => setShowLoginModal(true);
 
-    // scroll effect
+    // Scroll effect
     useEffect(() => {
         if (!activeQueryId) return;
 
@@ -340,27 +284,15 @@ const ValidateIdeaHero = () => {
 
     // Handle completion after the analysis pipeline finishes.
     useEffect(() => {
-        if (!completedQueryId || authLoading || requiresLogin) {
-            return;
-        }
+        if (!completedQueryId || authLoading || requiresLogin) return;
 
         if (activeQueryIsGuest || !user) {
             setRequiresLogin(true);
-            // setShowLoginModal(true);
             return;
         }
 
-        router.replace(
-            `/validate-idea/${completedQueryId}/report`
-        );
-    }, [
-        completedQueryId,
-        authLoading,
-        user,
-        requiresLogin,
-        activeQueryIsGuest,
-        router,
-    ]);
+        router.replace(`/validate-idea/${completedQueryId}/report`);
+    }, [completedQueryId, authLoading, user, requiresLogin, activeQueryIsGuest, router]);
 
     // Poll the validation pipeline and trigger each processing stage.
     useEffect(() => {
@@ -380,9 +312,7 @@ const ValidateIdeaHero = () => {
         };
 
         const scheduleNextPoll = () => {
-            if (cancelled) return;
-
-            timeoutId = setTimeout(poll, POLL_INTERVAL_MS);
+            if (!cancelled) timeoutId = setTimeout(poll, POLL_INTERVAL_MS);
         };
 
         const runOnce = async (statusKey, action) => {
@@ -400,9 +330,7 @@ const ValidateIdeaHero = () => {
 
         const handleStageError = (message, error) => {
             console.error(message, error);
-
             stopPolling();
-
             setHasError(true);
             setFailureReason(message);
         };
@@ -416,154 +344,82 @@ const ValidateIdeaHero = () => {
             if (cancelled) return;
 
             setCurrentStage(status);
-
-            setCurrentStageLabel(
-                STAGE_LABELS[status] || `Status: ${status}`
-            );
+            setCurrentStageLabel(STAGE_LABELS[status] || `Status: ${status}`);
 
             switch (status) {
                 case STATUS.CREATED: {
                     try {
-                        await runOnce(
-                            STATUS.CREATED,
-                            () => triggerGenerateContext(activeQueryId)
-                        );
+                        await runOnce(STATUS.CREATED, () => triggerGenerateContext(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to generate context. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to generate context. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.VALIDATED: {
                     try {
-                        await runOnce(
-                            STATUS.VALIDATED,
-                            () => triggerSearch(activeQueryId)
-                        );
+                        await runOnce(STATUS.VALIDATED, () => triggerSearch(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to trigger search. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to trigger search. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.SEARCH_COMPLETED: {
                     try {
-                        await runOnce(
-                            STATUS.SEARCH_COMPLETED,
-                            () => triggerFilter(activeQueryId)
-                        );
+                        await runOnce(STATUS.SEARCH_COMPLETED, () => triggerFilter(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to filter the research results. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to filter the research results. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.FILTERED: {
                     try {
-                        await runOnce(
-                            STATUS.FILTERED,
-                            () => triggerExtract(activeQueryId)
-                        );
+                        await runOnce(STATUS.FILTERED, () => triggerExtract(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to extract insights. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to extract insights. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.EXTRACTED: {
                     try {
-                        await runOnce(
-                            STATUS.EXTRACTED,
-                            () => triggerScore(activeQueryId)
-                        );
+                        await runOnce(STATUS.EXTRACTED, () => triggerScore(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to score the research results. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to score the research results. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.SCORED: {
                     try {
-                        await runOnce(
-                            STATUS.SCORED,
-                            () => generateSummary(activeQueryId)
-                        );
+                        await runOnce(STATUS.SCORED, () => generateSummary(activeQueryId));
                     } catch (error) {
-                        handleStageError(
-                            "Failed to generate the final summary. Please try again.",
-                            error
-                        );
+                        handleStageError("Failed to generate the final summary. Please try again.", error);
                     }
-
                     break;
                 }
-
                 case STATUS.INITIALIZED:
                 case STATUS.VALIDATING:
                 case STATUS.SEARCHING:
                 case STATUS.FILTERING:
                 case STATUS.EXTRACTING:
                 case STATUS.SCORING:
-                case STATUS.SUMMARIZING: {
+                case STATUS.SUMMARIZING:
                     break;
-                }
 
                 case STATUS.COMPLETED: {
                     stopPolling();
-
-                    useCreditStore.setState({
-                        loadingCredits: true,
-                    });
-
-                    setCurrentStageLabel(
-                        "Your idea analysis has been completed successfully."
-                    );
-
+                    useCreditStore.setState({ loadingCredits: true });
+                    setCurrentStageLabel("Your idea analysis has been completed successfully.");
                     setCompletedQueryId(activeQueryId);
-
                     break;
                 }
-
                 case STATUS.FAILED: {
                     stopPolling();
-
                     setHasError(true);
-
-                    setFailureReason(
-                        "The analysis could not be completed. Please try again."
-                    );
-
+                    setFailureReason("The analysis could not be completed. Please try again.");
                     break;
                 }
-
-                default: {
-                    console.warn(
-                        "Unhandled status from getStatus:",
-                        status
-                    );
-
+                default:
+                    console.warn("Unhandled status from getStatus:", status);
                     break;
-                }
             }
         };
 
@@ -577,45 +433,27 @@ const ValidateIdeaHero = () => {
 
             try {
                 const queryStatus = await getStatus(activeQueryId);
-
                 if (cancelled) return;
 
                 const status = normalizeStatus(queryStatus);
-
-                if (status) {
-                    setStatusFetched(true);
-                }
+                if (status) setStatusFetched(true);
 
                 await handleStatus(status);
 
-                if (
-                    status === STATUS.COMPLETED ||
-                    status === STATUS.FAILED ||
-                    cancelled
-                ) {
+                if (status === STATUS.COMPLETED || status === STATUS.FAILED || cancelled) {
                     return;
                 }
             } catch (error) {
-                console.error(
-                    "Error fetching validation status:",
-                    error
-                );
-
+                console.error("Error fetching validation status:", error);
                 if (!cancelled) {
                     stopPolling();
                     setHasError(true);
-
-                    setFailureReason(
-                        "Could not fetch the analysis status. Please try again."
-                    );
+                    setFailureReason("Could not fetch the analysis status. Please try again.");
                 }
-
                 return;
             }
 
-            if (!cancelled) {
-                scheduleNextPoll();
-            }
+            if (!cancelled) scheduleNextPoll();
         };
 
         poll();
@@ -626,39 +464,27 @@ const ValidateIdeaHero = () => {
         };
     }, [activeQueryId, triggerGenerateContext]);
 
-    // Reopen login modal from the guest report access message.
-    const handleOpenLogin = () => {
-        setShowLoginModal(true);
-    };
+    const handleOpenLogin = () => setShowLoginModal(true);
 
     // Reset the progress UI to start another analysis.
     const handleStartNewAnalysis = () => {
         setActiveQueryId(null);
         setActiveQueryIsGuest(false);
-
         setCurrentStage(STATUS.INITIALIZED);
         setCurrentStageLabel(STAGE_LABELS[STATUS.INITIALIZED]);
-
         setStatusFetched(false);
         setHasError(false);
-
         setCompletedQueryId(null);
         setRequiresLogin(false);
-
-        setFailureReason(
-            "An unexpected error occurred while analyzing your idea."
-        );
-
+        setFailureReason("An unexpected error occurred while analyzing your idea.");
         setIdea("");
         setError("");
     };
 
     return (
         <>
-            {/* Navbar */}
             <ProductHeader />
 
-            {/* Hero Section */}
             <section
                 id="validate-idea-hero"
                 className="relative isolate min-h-screen overflow-hidden bg-[#FFFAFF] lg:min-h-screen"
@@ -668,55 +494,39 @@ const ValidateIdeaHero = () => {
                     <div
                         className="absolute right-0 top-0 h-[260px] w-[420px] opacity-[0.15]"
                         style={{
-                            backgroundImage:
-                                "radial-gradient(#A855F7 1.3px, transparent 1.3px)",
+                            backgroundImage: "radial-gradient(#A855F7 1.3px, transparent 1.3px)",
                             backgroundSize: "22px 22px",
-                            maskImage:
-                                "linear-gradient(to bottom left, black, transparent)",
+                            maskImage: "linear-gradient(to bottom left, black, transparent)",
                         }}
                     />
-
                     <div
                         className="absolute bottom-0 left-0 h-[240px] w-[380px] opacity-[0.10]"
                         style={{
-                            backgroundImage:
-                                "radial-gradient(#D946EF 1.3px, transparent 1.3px)",
+                            backgroundImage: "radial-gradient(#D946EF 1.3px, transparent 1.3px)",
                             backgroundSize: "22px 22px",
-                            maskImage:
-                                "linear-gradient(to top right, black, transparent)",
+                            maskImage: "linear-gradient(to top right, black, transparent)",
                         }}
                     />
-
                     <div className="absolute -right-40 top-20 h-[400px] w-[600px] rotate-[-25deg] rounded-[100%] border border-[#C084FC]/15" />
-
                     <div className="absolute -right-32 top-32 h-[320px] w-[500px] rotate-[-25deg] rounded-[100%] border border-[#EC4899]/15" />
-
                     <div className="absolute -left-40 top-[35%] h-[350px] w-[500px] rounded-full bg-[#E9D5FF]/20 blur-[100px]" />
                 </div>
 
                 {/* Main container */}
                 <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-6 pb-5 pt-24 sm:px-10 lg:px-12 lg:pb-5 lg:pt-24">
-                    {/* Hero content */}
                     <main
                         className={`flex flex-1 flex-col items-center py-12 lg:py-5 ${activeQueryId ? "justify-start" : "justify-center"
                             }`}
                     >
                         <motion.div
                             layout="position"
-                            transition={{
-                                layout: { duration: 0.55, ease: SMOOTH_EASE },
-                            }}
+                            transition={{ layout: { duration: 0.55, ease: SMOOTH_EASE } }}
                             className="mx-auto w-full max-w-[850px] text-center"
                         >
                             {/* Heading */}
                             <motion.h1
                                 layout="position"
-                                transition={{
-                                    layout: {
-                                        duration: 0.55,
-                                        ease: SMOOTH_EASE,
-                                    },
-                                }}
+                                transition={{ layout: { duration: 0.55, ease: SMOOTH_EASE } }}
                                 className="mx-auto max-w-200 text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#1C103E] sm:text-5xl lg:text-[56px]"
                             >
                                 Your next big idea deserves{" "}
@@ -728,12 +538,7 @@ const ValidateIdeaHero = () => {
                             {/* Idea Form */}
                             <motion.form
                                 layout="position"
-                                transition={{
-                                    layout: {
-                                        duration: 0.55,
-                                        ease: SMOOTH_EASE,
-                                    },
-                                }}
+                                transition={{ layout: { duration: 0.55, ease: SMOOTH_EASE } }}
                                 onSubmit={handleValidate}
                                 className="idea-form-glow mx-auto mt-8 w-full max-w-[790px] rounded-xl bg-white p-5 text-left shadow-[0_18px_55px_rgba(113,56,213,0.14)] transition-shadow duration-300 hover:shadow-[0_22px_65px_rgba(113,56,213,0.19)] sm:p-7"
                             >
@@ -749,7 +554,6 @@ const ValidateIdeaHero = () => {
                                         >
                                             What are you planning to build?
                                         </label>
-
                                         <p className="mt-0.5 text-xs text-[#88769F]">
                                             Describe your startup idea in your own words.
                                         </p>
@@ -770,7 +574,6 @@ const ValidateIdeaHero = () => {
                                 <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex items-center gap-2 px-1">
                                         <Sparkles className="h-3.5 w-3.5 shrink-0 fill-[#8B35E8] text-[#8B35E8]" />
-
                                         <span className="text-xs font-medium text-[#725B99]">
                                             Be as descriptive as possible
                                         </span>
@@ -782,22 +585,8 @@ const ValidateIdeaHero = () => {
                                                 key="validate-submit-btn"
                                                 type="submit"
                                                 initial={{ opacity: 0, scale: 0.96 }}
-                                                animate={{
-                                                    opacity: 1,
-                                                    scale: 1,
-                                                    transition: {
-                                                        duration: 0.25,
-                                                        ease: SMOOTH_EASE,
-                                                    },
-                                                }}
-                                                exit={{
-                                                    opacity: 0,
-                                                    scale: 0.96,
-                                                    transition: {
-                                                        duration: 0.2,
-                                                        ease: SMOOTH_EASE,
-                                                    },
-                                                }}
+                                                animate={{ opacity: 1, scale: 1, transition: { duration: 0.25, ease: SMOOTH_EASE } }}
+                                                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2, ease: SMOOTH_EASE } }}
                                                 disabled={isSubmitting || !idea.trim()}
                                                 className="flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-lg bg-linear-to-r from-[#7628ED] via-[#B22AE1] to-[#F02D83] px-7 text-sm font-bold text-white shadow-lg shadow-[#9326D5]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#9326D5]/35 disabled:cursor-not-allowed disabled:opacity-60"
                                             >
@@ -821,29 +610,9 @@ const ValidateIdeaHero = () => {
                                     {error && (
                                         <motion.p
                                             key="form-error"
-                                            initial={{
-                                                opacity: 0,
-                                                height: 0,
-                                                y: -4,
-                                            }}
-                                            animate={{
-                                                opacity: 1,
-                                                height: "auto",
-                                                y: 0,
-                                                transition: {
-                                                    duration: 0.25,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                            }}
-                                            exit={{
-                                                opacity: 0,
-                                                height: 0,
-                                                y: -4,
-                                                transition: {
-                                                    duration: 0.2,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                            }}
+                                            initial={{ opacity: 0, height: 0, y: -4 }}
+                                            animate={{ opacity: 1, height: "auto", y: 0, transition: { duration: 0.25, ease: SMOOTH_EASE } }}
+                                            exit={{ opacity: 0, height: 0, y: -4, transition: { duration: 0.2, ease: SMOOTH_EASE } }}
                                             className="overflow-hidden px-1 pt-3 text-sm font-medium text-red-500"
                                         >
                                             {error}
@@ -858,34 +627,17 @@ const ValidateIdeaHero = () => {
                                     <motion.div
                                         key="validate-analysis-progress"
                                         id="validate-analysis-progress"
-                                        initial={{
-                                            opacity: 0,
-                                            height: 0,
-                                            y: 18,
-                                        }}
+                                        initial={{ opacity: 0, height: 0, y: 18 }}
                                         animate={{
                                             opacity: 1,
                                             height: "auto",
                                             y: 0,
                                             transition: {
-                                                height: {
-                                                    duration: 0.5,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                                opacity: {
-                                                    duration: 0.4,
-                                                    delay: 0.1,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                                y: {
-                                                    duration: 0.5,
-                                                    delay: 0.08,
-                                                    ease: SMOOTH_EASE,
-                                                },
+                                                height: { duration: 0.5, ease: SMOOTH_EASE },
+                                                opacity: { duration: 0.4, delay: 0.1, ease: SMOOTH_EASE },
+                                                y: { duration: 0.5, delay: 0.08, ease: SMOOTH_EASE },
                                             },
-                                            transitionEnd: {
-                                                overflow: "visible",
-                                            },
+                                            transitionEnd: { overflow: "visible" },
                                         }}
                                         exit={{
                                             opacity: 0,
@@ -893,120 +645,45 @@ const ValidateIdeaHero = () => {
                                             y: 12,
                                             overflow: "hidden",
                                             transition: {
-                                                height: {
-                                                    duration: 0.35,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                                opacity: {
-                                                    duration: 0.25,
-                                                    ease: SMOOTH_EASE,
-                                                },
-                                                y: {
-                                                    duration: 0.3,
-                                                    ease: SMOOTH_EASE,
-                                                },
+                                                height: { duration: 0.35, ease: SMOOTH_EASE },
+                                                opacity: { duration: 0.25, ease: SMOOTH_EASE },
+                                                y: { duration: 0.3, ease: SMOOTH_EASE },
                                             },
                                         }}
-                                        className="relative left-1/2 w-[min(1100px,calc(100vw-2rem))] -translate-x-1/2 scroll-mt-12 overflow-hidden sm:w-[min(1100px,calc(100vw-5rem))]"
+                                        className="relative left-1/2 w-[min(1100px,calc(100vw-2rem))] -translate-x-1/2 scroll-mt-8 overflow-hidden sm:w-[min(1100px,calc(100vw-5rem))]"
                                     >
                                         <div className="flow-root pt-6">
-                                            <AnimatePresence
-                                                mode="wait"
-                                                initial={false}
-                                            >
-                                                {isCompleted &&
-                                                    requiresLogin &&
-                                                    !user ? (
+                                            <AnimatePresence mode="wait" initial={false}>
+                                                {isCompleted && requiresLogin && !user ? (
                                                     <motion.div
                                                         key="validate-report-preview"
-                                                        initial={{
-                                                            opacity: 0,
-                                                            y: 14,
-                                                        }}
-                                                        animate={{
-                                                            opacity: 1,
-                                                            y: 0,
-                                                            transition: {
-                                                                duration: 0.4,
-                                                                ease: SMOOTH_EASE,
-                                                            },
-                                                        }}
-                                                        exit={{
-                                                            opacity: 0,
-                                                            y: -10,
-                                                            transition: {
-                                                                duration: 0.25,
-                                                                ease: SMOOTH_EASE,
-                                                            },
-                                                        }}
+                                                        initial={{ opacity: 0, y: 14 }}
+                                                        animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease: SMOOTH_EASE } }}
+                                                        exit={{ opacity: 0, y: -10, transition: { duration: 0.25, ease: SMOOTH_EASE } }}
                                                     >
-                                                        <ValidateReportPreview
-                                                            idea={idea}
-                                                            onUnlock={
-                                                                handleUnlockReport
-                                                            }
-                                                        />
+                                                        <ValidateReportPreview idea={idea} onUnlock={handleUnlockReport} />
                                                     </motion.div>
                                                 ) : (
                                                     <motion.div
                                                         key="validate-progress-tracker"
-                                                        initial={{
-                                                            opacity: 0,
-                                                            y: 12,
-                                                        }}
-                                                        animate={{
-                                                            opacity: 1,
-                                                            y: 0,
-                                                            transition: {
-                                                                duration: 0.35,
-                                                                ease: SMOOTH_EASE,
-                                                            },
-                                                        }}
-                                                        exit={{
-                                                            opacity: 0,
-                                                            y: -10,
-                                                            transition: {
-                                                                duration: 0.25,
-                                                                ease: SMOOTH_EASE,
-                                                            },
-                                                        }}
+                                                        initial={{ opacity: 0, y: 12 }}
+                                                        animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: SMOOTH_EASE } }}
+                                                        exit={{ opacity: 0, y: -10, transition: { duration: 0.25, ease: SMOOTH_EASE } }}
                                                     >
                                                         <ValidateAnalysisProgress
-                                                            currentStage={
-                                                                currentStage
-                                                            }
-                                                            currentStageLabel={
-                                                                currentStageLabel
-                                                            }
-                                                            statusFetched={
-                                                                statusFetched
-                                                            }
+                                                            currentStage={currentStage}
+                                                            currentStageLabel={currentStageLabel}
+                                                            statusFetched={statusFetched}
                                                             hasError={hasError}
-                                                            failureReason={
-                                                                failureReason
-                                                            }
-                                                            isCompleted={
-                                                                isCompleted
-                                                            }
-                                                            requiresLogin={
-                                                                requiresLogin
-                                                            }
+                                                            failureReason={failureReason}
+                                                            isCompleted={isCompleted}
+                                                            requiresLogin={requiresLogin}
                                                             user={user}
-                                                            showLoginModal={
-                                                                showLoginModal
-                                                            }
-                                                            completedSteps={
-                                                                completedSteps
-                                                            }
-                                                            getStepState={
-                                                                getStepState
-                                                            }
-                                                            onOpenLogin={
-                                                                handleOpenLogin
-                                                            }
-                                                            onStartNewAnalysis={
-                                                                handleStartNewAnalysis
-                                                            }
+                                                            showLoginModal={showLoginModal}
+                                                            completedSteps={completedSteps}
+                                                            getStepState={getStepState}
+                                                            onOpenLogin={handleOpenLogin}
+                                                            onStartNewAnalysis={handleStartNewAnalysis}
                                                         />
                                                     </motion.div>
                                                 )}
@@ -1024,34 +701,22 @@ const ValidateIdeaHero = () => {
                             <motion.footer
                                 key="how-it-works-footer"
                                 initial={{ opacity: 0, y: 12 }}
-                                animate={{
-                                    opacity: 1,
-                                    y: 0,
-                                    transition: {
-                                        duration: 0.45,
-                                        ease: SMOOTH_EASE,
-                                    },
-                                }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: SMOOTH_EASE } }}
                                 exit={{
                                     opacity: 0,
                                     height: 0,
                                     y: 12,
                                     overflow: "hidden",
-                                    transition: {
-                                        duration: 0.35,
-                                        ease: SMOOTH_EASE,
-                                    },
+                                    transition: { duration: 0.35, ease: SMOOTH_EASE },
                                 }}
                                 className="w-full shrink-0 pb-3 pt-5 lg:pt-3"
                             >
                                 <div className="mx-auto max-w-[1050px]">
                                     <div className="mb-5 flex items-center justify-center gap-3">
                                         <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#D8B9F5]" />
-
                                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8B65B5]">
                                             How it works
                                         </p>
-
                                         <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#D8B9F5]" />
                                     </div>
 
@@ -1060,53 +725,32 @@ const ValidateIdeaHero = () => {
                                             const Icon = step.icon;
 
                                             return (
-                                                <div
-                                                    key={step.number}
-                                                    className="contents"
-                                                >
+                                                <div key={step.number} className="contents">
                                                     <div className="group relative flex items-center gap-4 rounded-2xl border border-[#E9DDF5] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(75,35,120,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D2B4F0] hover:shadow-[0_12px_28px_rgba(113,56,213,0.11)]">
                                                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3E8FF] to-[#FCE7F3] transition-transform duration-300 group-hover:scale-105">
-                                                            <Icon
-                                                                className="h-6 w-6 text-[#8528DF]"
-                                                                strokeWidth={
-                                                                    1.8
-                                                                }
-                                                            />
+                                                            <Icon className="h-6 w-6 text-[#8528DF]" strokeWidth={1.8} />
                                                         </div>
 
                                                         <div className="min-w-0">
                                                             <div className="mb-1 flex items-center gap-2">
                                                                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#A27BC8]">
-                                                                    Step{" "}
-                                                                    {
-                                                                        step.number
-                                                                    }
+                                                                    Step {step.number}
                                                                 </span>
                                                             </div>
-
                                                             <h3 className="text-sm font-bold tracking-tight text-[#29154F] sm:text-base">
                                                                 {step.title}
                                                             </h3>
-
                                                             <p className="mt-1 text-xs font-medium leading-5 text-[#88769F]">
-                                                                {
-                                                                    step.description
-                                                                }
+                                                                {step.description}
                                                             </p>
                                                         </div>
                                                     </div>
 
-                                                    {index !==
-                                                        steps.length - 1 && (
-                                                            <div className="hidden items-center justify-center md:flex">
-                                                                <ArrowRight
-                                                                    className="h-5 w-5 text-[#C4A3E5]"
-                                                                    strokeWidth={
-                                                                        1.8
-                                                                    }
-                                                                />
-                                                            </div>
-                                                        )}
+                                                    {index !== steps.length - 1 && (
+                                                        <div className="hidden items-center justify-center md:flex">
+                                                            <ArrowRight className="h-5 w-5 text-[#C4A3E5]" strokeWidth={1.8} />
+                                                        </div>
+                                                    )}
                                                 </div>
                                             );
                                         })}
@@ -1134,9 +778,7 @@ const ValidateIdeaHero = () => {
                     isOpen={showCreditPurchaseModal}
                     onClose={() => setShowCreditPurchaseModal(false)}
                     user={user}
-                    onPurchaseSuccess={() => {
-                        useCreditStore.getState().getCredits(true);
-                    }}
+                    onPurchaseSuccess={() => useCreditStore.getState().getCredits(true)}
                     redirectAfterPurchase={false}
                 />
             )}
