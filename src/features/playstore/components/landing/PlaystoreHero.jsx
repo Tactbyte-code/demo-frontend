@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
     ArrowRight,
     Sparkles,
@@ -17,6 +18,7 @@ import { createQuery } from "@/lib/api/playstore";
 import { initializeGuestSession } from "@/lib/api/guest";
 import LoginModal from "@/components/auth/loginModal/LoginModal";
 import PlaystoreAnalysisProgress from "../workspace/analysis/PlaystoreAnalysisProgress";
+import { scrollToSection } from "@/lib/scrollToSection";
 
 const steps = [
     {
@@ -38,6 +40,8 @@ const steps = [
         icon: ChartNoAxesCombined,
     },
 ];
+
+const SMOOTH_EASE = [0.22, 1, 0.36, 1];
 
 function GooglePlayIcon({ className = "h-7 w-7" }) {
     return (
@@ -102,6 +106,73 @@ const isValidPlayStoreUrl = (value) => {
     } catch {
         return false;
     }
+};
+
+// Gap (px) kept above the progress section. Matches the `scroll-mt-5` class.
+const SCROLL_TARGET_OFFSET = 20;
+const SCROLL_DURATION_MS = 700;
+
+const easeInOutCubic = (t) =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// Smoothly scrolls an element to the top of the viewport. The target is
+// re-measured on every frame, so layout changes during the scroll (the panel
+// growing, sections disappearing) cannot make it overshoot.
+// Returns a cancel function. Manual scrolling cancels the animation.
+const scrollToElementTracking = (id, duration = SCROLL_DURATION_MS) => {
+    const startY = window.scrollY;
+
+    let frameId = null;
+    let startTime = null;
+    let cancelled = false;
+
+    const cleanup = () => {
+        cancelled = true;
+        if (frameId) cancelAnimationFrame(frameId);
+        window.removeEventListener("wheel", cleanup);
+        window.removeEventListener("touchstart", cleanup);
+        window.removeEventListener("keydown", cleanup);
+    };
+
+    const step = (now) => {
+        if (cancelled) return;
+
+        const el = document.getElementById(id);
+        if (!el) {
+            cleanup();
+            return;
+        }
+
+        if (startTime === null) startTime = now;
+
+        const progress = Math.min((now - startTime) / duration, 1);
+
+        const targetY = Math.max(
+            0,
+            el.getBoundingClientRect().top +
+            window.scrollY -
+            SCROLL_TARGET_OFFSET
+        );
+
+        window.scrollTo(
+            0,
+            startY + (targetY - startY) * easeInOutCubic(progress)
+        );
+
+        if (progress < 1) {
+            frameId = requestAnimationFrame(step);
+        } else {
+            cleanup();
+        }
+    };
+
+    window.addEventListener("wheel", cleanup, { passive: true });
+    window.addEventListener("touchstart", cleanup, { passive: true });
+    window.addEventListener("keydown", cleanup);
+
+    frameId = requestAnimationFrame(step);
+
+    return cleanup;
 };
 
 const PlaystoreHero = () => {
@@ -257,6 +328,26 @@ const PlaystoreHero = () => {
         }
     };
 
+    // Scroll to the progress section when an analysis starts.
+    // ProductHeader treats this programmatic downward scroll as an intent
+    // to hide, so the navbar slides out with it.
+    useEffect(() => {
+        if (!activeQueryId) return;
+
+        let cancelScroll = null;
+
+        const timeoutId = setTimeout(() => {
+            cancelScroll = scrollToElementTracking(
+                "playstore-analysis-progress"
+            );
+        }, 150);
+
+        return () => {
+            clearTimeout(timeoutId);
+            cancelScroll?.();
+        };
+    }, [activeQueryId]);
+
     return (
         <>
             <ProductHeader />
@@ -300,19 +391,43 @@ const PlaystoreHero = () => {
 
                 {/* Main container */}
                 <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-6 pb-5 pt-24 sm:px-10 lg:px-12">
-                    <main className="flex flex-1 flex-col items-center justify-center py-12 lg:py-5">
-                        <div className="mx-auto w-full max-w-[850px] text-center">
-
+                    <main
+                        className={`flex flex-1 flex-col items-center py-12 lg:py-5 ${activeQueryId ? "justify-start" : "justify-center"
+                            }`}
+                    >
+                        <motion.div
+                            layout="position"
+                            transition={{
+                                layout: { duration: 0.55, ease: SMOOTH_EASE },
+                            }}
+                            className="mx-auto w-full max-w-[850px] text-center"
+                        >
                             {/* Heading */}
-                            <h1 className="mx-auto max-w-[800px] text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#142B1B] sm:text-5xl lg:text-[56px]">
+                            <motion.h1
+                                layout="position"
+                                transition={{
+                                    layout: {
+                                        duration: 0.55,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                className="mx-auto max-w-[800px] text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#142B1B] sm:text-5xl lg:text-[56px]"
+                            >
                                 Understand what users{" "}
                                 <span className="bg-linear-to-r from-[#188038] via-[#34A853] to-[#00A878] bg-clip-text text-transparent">
                                     really think.
                                 </span>
-                            </h1>
+                            </motion.h1>
 
                             {/* URL form */}
-                            <form
+                            <motion.form
+                                layout="position"
+                                transition={{
+                                    layout: {
+                                        duration: 0.55,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
                                 onSubmit={handleAnalyze}
                                 className="mx-auto mt-9 w-full max-w-[790px] rounded-lg border border-[#DCEBE0] bg-white p-5 text-left shadow-[0_18px_55px_rgba(35,110,57,0.10)] transition-shadow duration-300 hover:shadow-[0_22px_65px_rgba(35,110,57,0.15)] sm:p-7"
                             >
@@ -384,94 +499,242 @@ const PlaystoreHero = () => {
                                     </button>
                                 </div>
 
-                                {error && (
-                                    <p className="px-1 pt-3 text-sm font-medium text-red-500">
-                                        {error}
-                                    </p>
-                                )}
-                            </form>
+                                <AnimatePresence initial={false}>
+                                    {error && (
+                                        <motion.p
+                                            key="form-error"
+                                            initial={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                            }}
+                                            animate={{
+                                                opacity: 1,
+                                                height: "auto",
+                                                y: 0,
+                                                transition: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                                transition: {
+                                                    duration: 0.2,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            className="overflow-hidden px-1 pt-3 text-sm font-medium text-red-500"
+                                        >
+                                            {error}
+                                        </motion.p>
+                                    )}
+                                </AnimatePresence>
+                            </motion.form>
 
                             {/* Inline processing stages */}
-                            {activeQueryId && (
-                                <PlaystoreAnalysisProgress
-                                    queryId={activeQueryId}
-                                    isGuest={activeQueryIsGuest}
-                                />
-                            )}
-                            
+                            <AnimatePresence initial={false}>
+                                {activeQueryId && (
+                                    <motion.div
+                                        key="playstore-analysis-progress"
+                                        id="playstore-analysis-progress"
+                                        initial={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 18,
+                                        }}
+                                        animate={{
+                                            opacity: 1,
+                                            height: "auto",
+                                            y: 0,
+                                            transition: {
+                                                height: {
+                                                    duration: 0.5,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.4,
+                                                    delay: 0.1,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.5,
+                                                    delay: 0.08,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                            transitionEnd: {
+                                                overflow: "visible",
+                                            },
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 12,
+                                            overflow: "hidden",
+                                            transition: {
+                                                height: {
+                                                    duration: 0.35,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.3,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                        }}
+                                        className="scroll-mt-5 overflow-hidden"
+                                    >
+                                        <div className="flow-root">
+                                            <PlaystoreAnalysisProgress
+                                                queryId={activeQueryId}
+                                                isGuest={activeQueryIsGuest}
+                                            />
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
                             {/* Supporting note */}
-                            {!activeQueryId && (
-                                <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#829488]">
-                                    <Sparkles className="h-3.5 w-3.5 text-[#34A853]" />
-                                    <span>
-                                        Get a clearer picture of your app's user
-                                        experience.
-                                    </span>
-                                </div>
-                            )}
-                        </div>
+                            <AnimatePresence initial={false}>
+                                {!activeQueryId && (
+                                    <motion.div
+                                        key="supporting-note"
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{
+                                            opacity: 1,
+                                            height: "auto",
+                                            transition: {
+                                                duration: 0.35,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            height: 0,
+                                            transition: {
+                                                duration: 0.25,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                        }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#829488]">
+                                            <Sparkles className="h-3.5 w-3.5 text-[#34A853]" />
+                                            <span>
+                                                Get a clearer picture of your
+                                                app's user experience.
+                                            </span>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </motion.div>
                     </main>
 
                     {/* How it works */}
-                    {!activeQueryId && (
-                        <footer className="w-full shrink-0 pb-3 pt-5 lg:pt-3">
-                            <div className="mx-auto max-w-[1050px]">
-                                <div className="mb-5 flex items-center justify-center gap-3">
-                                    <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#B9DCC2]" />
+                    <AnimatePresence initial={false}>
+                        {!activeQueryId && (
+                            <motion.footer
+                                key="how-it-works-footer"
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {
+                                        duration: 0.45,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                exit={{
+                                    opacity: 0,
+                                    height: 0,
+                                    y: 12,
+                                    overflow: "hidden",
+                                    transition: {
+                                        duration: 0.35,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                className="w-full shrink-0 pb-3 pt-5 lg:pt-3"
+                            >
+                                <div className="mx-auto max-w-[1050px]">
+                                    <div className="mb-5 flex items-center justify-center gap-3">
+                                        <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#B9DCC2]" />
 
-                                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#64836D]">
-                                        How it works
-                                    </p>
+                                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#64836D]">
+                                            How it works
+                                        </p>
 
-                                    <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#B9DCC2]" />
-                                </div>
+                                        <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#B9DCC2]" />
+                                    </div>
 
-                                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
-                                    {steps.map((step, index) => {
-                                        const Icon = step.icon;
+                                    <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
+                                        {steps.map((step, index) => {
+                                            const Icon = step.icon;
 
-                                        return (
-                                            <div key={step.number} className="contents">
-                                                <div className="group relative flex items-center gap-4 rounded-xl border border-[#E0ECE3] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(35,110,57,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#B9DCC2] hover:shadow-[0_12px_28px_rgba(35,110,57,0.10)]">
-                                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E4F5E8] to-[#E5F0FF] transition-transform duration-300 group-hover:scale-105">
-                                                        <Icon
-                                                            className="h-6 w-6 text-[#188038]"
-                                                            strokeWidth={1.8}
-                                                        />
-                                                    </div>
-
-                                                    <div className="min-w-0">
-                                                        <div className="mb-1 flex items-center gap-2">
-                                                            <span className="text-[10px] font-bold uppercase tracking-widest text-[#7FA18A]">
-                                                                Step {step.number}
-                                                            </span>
+                                            return (
+                                                <div
+                                                    key={step.number}
+                                                    className="contents"
+                                                >
+                                                    <div className="group relative flex items-center gap-4 rounded-xl border border-[#E0ECE3] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(35,110,57,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#B9DCC2] hover:shadow-[0_12px_28px_rgba(35,110,57,0.10)]">
+                                                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E4F5E8] to-[#E5F0FF] transition-transform duration-300 group-hover:scale-105">
+                                                            <Icon
+                                                                className="h-6 w-6 text-[#188038]"
+                                                                strokeWidth={
+                                                                    1.8
+                                                                }
+                                                            />
                                                         </div>
 
-                                                        <h3 className="text-sm font-bold tracking-tight text-[#24432D] sm:text-base">
-                                                            {step.title}
-                                                        </h3>
+                                                        <div className="min-w-0">
+                                                            <div className="mb-1 flex items-center gap-2">
+                                                                <span className="text-[10px] font-bold uppercase tracking-widest text-[#7FA18A]">
+                                                                    Step{" "}
+                                                                    {
+                                                                        step.number
+                                                                    }
+                                                                </span>
+                                                            </div>
 
-                                                        <p className="mt-1 text-xs font-medium leading-5 text-[#829488]">
-                                                            {step.description}
-                                                        </p>
+                                                            <h3 className="text-sm font-bold tracking-tight text-[#24432D] sm:text-base">
+                                                                {step.title}
+                                                            </h3>
+
+                                                            <p className="mt-1 text-xs font-medium leading-5 text-[#829488]">
+                                                                {
+                                                                    step.description
+                                                                }
+                                                            </p>
+                                                        </div>
                                                     </div>
+
+                                                    {index !==
+                                                        steps.length - 1 && (
+                                                            <div className="hidden items-center justify-center md:flex">
+                                                                <ArrowRight
+                                                                    className="h-5 w-5 text-[#A9CDB2]"
+                                                                    strokeWidth={
+                                                                        1.8
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        )}
                                                 </div>
-
-                                                {index !== steps.length - 1 && (
-                                                    <div className="hidden items-center justify-center md:flex">
-                                                        <ArrowRight
-                                                            className="h-5 w-5 text-[#A9CDB2]"
-                                                            strokeWidth={1.8}
-                                                        />
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        </footer>
-                    )}
+                            </motion.footer>
+                        )}
+                    </AnimatePresence>
                 </div>
             </section>
 

@@ -44,6 +44,8 @@ const insights = [
 
 const reportPath = (queryId) => `/reddit/${queryId}/report`;
 
+const SMOOTH_EASE = [0.22, 1, 0.36, 1];
+
 // Heading top margin (px) before and during an inline analysis.
 const TITLE_MARGIN_IDLE = 60;
 const TITLE_MARGIN_ACTIVE = 112;
@@ -363,17 +365,31 @@ export default function RedditHero() {
                     <div className="absolute -right-20 top-[27%] h-[280px] w-[420px] rotate-[-25deg] rounded-[100%] border border-[#FF4500]/[0.06]" />
                 </div>
 
-                <main className="mx-auto flex w-full max-w-300 flex-1 flex-col items-center justify-center px-6 py-12 sm:px-10 lg:py-6">
-                    <div className="w-full max-w-5xl text-center">
+                <main
+                    className={`mx-auto flex w-full max-w-300 flex-1 flex-col items-center px-6 py-12 sm:px-10 lg:py-6 ${activeQueryId ? "justify-start" : "justify-center"
+                        }`}
+                >
+                    <motion.div
+                        layout="position"
+                        transition={{
+                            layout: { duration: 0.55, ease: SMOOTH_EASE },
+                        }}
+                        className="w-full max-w-5xl text-center"
+                    >
                         {/* Heading: pushed down while the inline analysis is shown */}
                         <motion.div
+                            layout="position"
                             initial={false}
                             animate={{
                                 marginTop: activeQueryId
                                     ? TITLE_MARGIN_ACTIVE
                                     : TITLE_MARGIN_IDLE,
                             }}
-                            transition={{ duration: 0.25, ease: "easeOut" }}
+                            transition={{
+                                duration: 0.55,
+                                ease: SMOOTH_EASE,
+                                layout: { duration: 0.55, ease: SMOOTH_EASE },
+                            }}
                             className="mx-auto max-w-3xl"
                         >
                             <h1 className="text-[36px] font-extrabold leading-[1.14] tracking-tight text-[#1A1A1B] sm:text-5xl lg:text-[56px]">
@@ -385,7 +401,13 @@ export default function RedditHero() {
                         </motion.div>
 
                         {/* Query box */}
-                        <div className="relative mx-auto mt-9 w-full max-w-185">
+                        <motion.div
+                            layout="position"
+                            transition={{
+                                layout: { duration: 0.55, ease: SMOOTH_EASE },
+                            }}
+                            className="relative mx-auto mt-9 w-full max-w-185"
+                        >
                             <motion.div
                                 animate={{
                                     opacity: [0.35, 0.65, 0.35],
@@ -519,49 +541,200 @@ export default function RedditHero() {
                                     </button>
                                 </div>
 
-                                {error && (
-                                    <p className="px-2 pt-3 text-sm font-medium text-red-500">
-                                        {error}
-                                    </p>
-                                )}
+                                <AnimatePresence initial={false}>
+                                    {error && (
+                                        <motion.p
+                                            key="form-error"
+                                            initial={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                            }}
+                                            animate={{
+                                                opacity: 1,
+                                                height: "auto",
+                                                y: 0,
+                                                transition: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                                transition: {
+                                                    duration: 0.2,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            className="overflow-hidden px-2 pt-3 text-sm font-medium text-red-500"
+                                        >
+                                            {error}
+                                        </motion.p>
+                                    )}
+                                </AnimatePresence>
                             </form>
-                        </div>
+                        </motion.div>
 
                         {/* Inline pipeline progress */}
-                        <AnimatePresence mode="wait">
-                            {activeQueryId && (
-                                <motion.div
-                                    ref={progressRef}
-                                    id="reddit-analysis-progress"
-                                    key={activeQueryId}
-                                    initial={{ opacity: 0, y: 16 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -10 }}
-                                    transition={{ duration: 0.3 }}
-                                    className="relative left-1/2 mt-10 w-[calc(100%+40px)] max-w-215 -translate-x-1/2 scroll-mt-6 text-left sm:w-[calc(100%+80px)]"
-                                >
-                                    <RedditAnalysisProgress
-                                        queryId={activeQueryId}
-                                        onCompleted={handleAnalysisComplete}
-                                        onStartNewAnalysis={handleStartNewAnalysis}
-                                    />
+                        <div
+                            ref={progressRef}
+                            id="reddit-analysis-progress"
+                            className="relative left-1/2 w-[calc(100%+40px)] max-w-215 -translate-x-1/2 scroll-mt-[-3] text-left sm:w-[calc(100%+80px)]"
+                        >
+                            <AnimatePresence initial={false}>
+                                {activeQueryId && (
+                                    <motion.div
+                                        key={activeQueryId}
+                                        initial={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 18,
+                                        }}
+                                        animate={{
+                                            opacity: 1,
+                                            height: "auto",
+                                            y: 0,
+                                            transition: {
+                                                height: {
+                                                    duration: 0.5,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.4,
+                                                    delay: 0.1,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.5,
+                                                    delay: 0.08,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                            transitionEnd: {
+                                                overflow: "visible",
+                                            },
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 12,
+                                            overflow: "hidden",
+                                            transition: {
+                                                height: {
+                                                    duration: 0.35,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.3,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                        }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="flow-root pt-10">
+                                            <RedditAnalysisProgress
+                                                queryId={activeQueryId}
+                                                onCompleted={handleAnalysisComplete}
+                                                onStartNewAnalysis={handleStartNewAnalysis}
+                                            />
 
-                                    {/* Guest report preview */}
-                                    {guestAccessRequired && analysisCompleted && !user && (
-                                        <RedditReportPreview
-                                            query={query}
-                                            onLoginClick={() => setShowLoginModal(true)}
-                                        />
-                                    )}
+                                            {/* Guest report preview */}
+                                            <AnimatePresence initial={false}>
+                                                {guestAccessRequired &&
+                                                    analysisCompleted &&
+                                                    !user && (
+                                                        <motion.div
+                                                            key="guest-report-preview"
+                                                            initial={{
+                                                                opacity: 0,
+                                                                height: 0,
+                                                                y: 14,
+                                                            }}
+                                                            animate={{
+                                                                opacity: 1,
+                                                                height: "auto",
+                                                                y: 0,
+                                                                transition: {
+                                                                    height: {
+                                                                        duration: 0.45,
+                                                                        ease: SMOOTH_EASE,
+                                                                    },
+                                                                    opacity: {
+                                                                        duration: 0.35,
+                                                                        delay: 0.08,
+                                                                        ease: SMOOTH_EASE,
+                                                                    },
+                                                                    y: {
+                                                                        duration: 0.45,
+                                                                        delay: 0.06,
+                                                                        ease: SMOOTH_EASE,
+                                                                    },
+                                                                },
+                                                                transitionEnd: {
+                                                                    overflow: "visible",
+                                                                },
+                                                            }}
+                                                            exit={{
+                                                                opacity: 0,
+                                                                height: 0,
+                                                                y: 10,
+                                                                overflow: "hidden",
+                                                                transition: {
+                                                                    duration: 0.3,
+                                                                    ease: SMOOTH_EASE,
+                                                                },
+                                                            }}
+                                                            className="overflow-hidden"
+                                                        >
+                                                            <RedditReportPreview
+                                                                query={query}
+                                                                onLoginClick={() =>
+                                                                    setShowLoginModal(true)
+                                                                }
+                                                            />
+                                                        </motion.div>
+                                                    )}
+                                            </AnimatePresence>
 
-                                    {claimingReports && (
-                                        <p className="mt-3 text-center text-xs font-medium text-slate-500">
-                                            Unlocking your Reddit report...
-                                        </p>
-                                    )}
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                                            <AnimatePresence initial={false}>
+                                                {claimingReports && (
+                                                    <motion.p
+                                                        key="claiming-reports"
+                                                        initial={{ opacity: 0, y: 6 }}
+                                                        animate={{
+                                                            opacity: 1,
+                                                            y: 0,
+                                                            transition: {
+                                                                duration: 0.25,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                        exit={{
+                                                            opacity: 0,
+                                                            y: -4,
+                                                            transition: {
+                                                                duration: 0.2,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                        className="mt-3 text-center text-xs font-medium text-slate-500"
+                                                    >
+                                                        Unlocking your Reddit report...
+                                                    </motion.p>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
 
                         {/* Adaptive scroll space: only as tall as needed to let the
                             progress panel reach its scroll target, then shrinks to 0. */}
@@ -574,75 +747,129 @@ export default function RedditHero() {
                         )}
 
                         {/* Supporting information / insights */}
-                        {!activeQueryId && (
-                            <div className="mx-auto mt-12 grid w-full max-w-300 grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center lg:mt-14">
-                                {insights.map((item, index) => {
-                                    const Icon = item.icon;
+                        <AnimatePresence initial={false}>
+                            {!activeQueryId && (
+                                <motion.div
+                                    key="reddit-insights"
+                                    initial={{ opacity: 0, height: 0, y: 12 }}
+                                    animate={{
+                                        opacity: 1,
+                                        height: "auto",
+                                        y: 0,
+                                        transition: {
+                                            height: {
+                                                duration: 0.45,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                            opacity: {
+                                                duration: 0.4,
+                                                delay: 0.05,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                            y: {
+                                                duration: 0.45,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                        },
+                                        transitionEnd: {
+                                            overflow: "visible",
+                                        },
+                                    }}
+                                    exit={{
+                                        opacity: 0,
+                                        height: 0,
+                                        y: 12,
+                                        overflow: "hidden",
+                                        transition: {
+                                            height: {
+                                                duration: 0.35,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                            opacity: {
+                                                duration: 0.25,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                            y: {
+                                                duration: 0.3,
+                                                ease: SMOOTH_EASE,
+                                            },
+                                        },
+                                    }}
+                                    className="overflow-hidden"
+                                >
+                                    <div className="flow-root pt-12 lg:pt-14">
+                                        <div className="mx-auto grid w-full max-w-300 grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
+                                            {insights.map((item, index) => {
+                                                const Icon = item.icon;
 
-                                    return (
-                                        <div key={item.title} className="contents">
-                                            <motion.div
-                                                initial={{ opacity: 0, y: 16 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{
-                                                    duration: 0.5,
-                                                    delay: 0.15 + index * 0.12,
-                                                    ease: "easeOut",
-                                                }}
-                                                whileHover={{
-                                                    y: -4,
-                                                    transition: { duration: 0.2 },
-                                                }}
-                                                className="group relative overflow-hidden rounded-lg border border-[#F2E5DF] bg-white/80 px-5 py-5 text-left shadow-[0_4px_18px_rgba(80,40,20,0.035)] transition-all duration-300 hover:border-[#FFC6B2] hover:shadow-[0_12px_28px_rgba(255,69,0,0.08)]"
-                                            >
-                                                <div className="absolute left-0 top-0 h-[2px] w-full bg-linear-to-r from-[#FF4500]/70 via-[#FF9675]/40 to-transparent opacity-60 transition-opacity group-hover:opacity-100" />
+                                                return (
+                                                    <div key={item.title} className="contents">
+                                                        <motion.div
+                                                            initial={{ opacity: 0, y: 16 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            transition={{
+                                                                duration: 0.5,
+                                                                delay: 0.15 + index * 0.12,
+                                                                ease: SMOOTH_EASE,
+                                                            }}
+                                                            whileHover={{
+                                                                y: -4,
+                                                                transition: { duration: 0.2 },
+                                                            }}
+                                                            className="group relative overflow-hidden rounded-lg border border-[#F2E5DF] bg-white/80 px-5 py-5 text-left shadow-[0_4px_18px_rgba(80,40,20,0.035)] transition-all duration-300 hover:border-[#FFC6B2] hover:shadow-[0_12px_28px_rgba(255,69,0,0.08)]"
+                                                        >
+                                                            <div className="absolute left-0 top-0 h-[2px] w-full bg-linear-to-r from-[#FF4500]/70 via-[#FF9675]/40 to-transparent opacity-60 transition-opacity group-hover:opacity-100" />
 
-                                                <div className="flex items-start gap-4">
-                                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#FFF0EA] transition-all duration-300 group-hover:bg-[#FFE3D8]">
-                                                        <Icon
-                                                            className="h-5 w-5 text-[#FF4500]"
-                                                            strokeWidth={1.8}
-                                                        />
+                                                            <div className="flex items-start gap-4">
+                                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#FFF0EA] transition-all duration-300 group-hover:bg-[#FFE3D8]">
+                                                                    <Icon
+                                                                        className="h-5 w-5 text-[#FF4500]"
+                                                                        strokeWidth={1.8}
+                                                                    />
+                                                                </div>
+
+                                                                <div className="min-w-0 pt-0.5">
+                                                                    <h3 className="text-sm font-bold tracking-tight text-[#39302D]">
+                                                                        {item.title}
+                                                                    </h3>
+
+                                                                    <p className="mt-1.5 text-xs leading-5 text-[#94847E]">
+                                                                        {item.description}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+
+                                                            <span className="absolute bottom-2 right-3 text-[28px] font-black leading-none text-[#FF4500]/[0.045]">
+                                                                0{index + 1}
+                                                            </span>
+                                                        </motion.div>
+
+                                                        {index !== insights.length - 1 && (
+                                                            <motion.div
+                                                                initial={{ opacity: 0, scale: 0.7 }}
+                                                                animate={{ opacity: 1, scale: 1 }}
+                                                                transition={{
+                                                                    duration: 0.4,
+                                                                    delay: 0.4 + index * 0.15,
+                                                                    ease: SMOOTH_EASE,
+                                                                }}
+                                                                className="hidden items-center justify-center sm:flex"
+                                                            >
+                                                                <ArrowRight
+                                                                    className="h-5 w-5 text-[#FF9675]"
+                                                                    strokeWidth={1.8}
+                                                                />
+                                                            </motion.div>
+                                                        )}
                                                     </div>
-
-                                                    <div className="min-w-0 pt-0.5">
-                                                        <h3 className="text-sm font-bold tracking-tight text-[#39302D]">
-                                                            {item.title}
-                                                        </h3>
-
-                                                        <p className="mt-1.5 text-xs leading-5 text-[#94847E]">
-                                                            {item.description}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                <span className="absolute bottom-2 right-3 text-[28px] font-black leading-none text-[#FF4500]/[0.045]">
-                                                    0{index + 1}
-                                                </span>
-                                            </motion.div>
-
-                                            {index !== insights.length - 1 && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, scale: 0.7 }}
-                                                    animate={{ opacity: 1, scale: 1 }}
-                                                    transition={{
-                                                        duration: 0.4,
-                                                        delay: 0.4 + index * 0.15,
-                                                    }}
-                                                    className="hidden items-center justify-center sm:flex"
-                                                >
-                                                    <ArrowRight
-                                                        className="h-5 w-5 text-[#FF9675]"
-                                                        strokeWidth={1.8}
-                                                    />
-                                                </motion.div>
-                                            )}
+                                                );
+                                            })}
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </motion.div>
                 </main>
             </section>
 
