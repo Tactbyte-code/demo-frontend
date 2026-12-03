@@ -59,6 +59,7 @@ export default function PlaystoreAnalysisProgress({
     const firedRef = useRef(new Set());
     const creditsRefreshedRef = useRef(false);
     const redirectRef = useRef(false);
+    const previewRef = useRef(null);
 
     const status = normalizeStatus(data);
     const isCompleted = status === PSTATUS.COMPLETED;
@@ -257,6 +258,28 @@ export default function PlaystoreAnalysisProgress({
         router.replace(reportPath(queryId));
     }, [isGuest, isCompleted, authLoading, user, router, queryId]);
 
+    // When a guest's analysis completes, bring the login prompt to the
+    // centre of the viewport. The delay lets the progress panel finish
+    // swapping out for the preview before the position is measured.
+    useEffect(() => {
+        if (!isCompleted || !isGuest) return;
+
+        const timeoutId = setTimeout(() => {
+            const container = previewRef.current;
+            if (!container) return;
+
+            const target =
+                container.querySelector("[data-login-prompt]") || container;
+
+            target.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+        }, 150);
+
+        return () => clearTimeout(timeoutId);
+    }, [isCompleted, isGuest]);
+
     // Claim the guest report only after the user explicitly logs in.
     const handleLoginSuccess = async () => {
         if (claimingReports) return;
@@ -405,24 +428,26 @@ export default function PlaystoreAnalysisProgress({
         if (isGuest) {
             return (
                 <>
-                    <PlaystoreReportPreview
-                        appName={data?.app_name || data?.app_title || "Your App"}
-                        appId={data?.app_id || ""}
-                        rating={
-                            data?.rating ??
-                            data?.app_rating ??
-                            "4.4"
-                        }
-                        reviewCount={
-                            data?.review_count ??
-                            data?.total_reviews ??
-                            "600"
-                        }
-                        onLoginClick={() => {
-                            setClaimError("");
-                            setShowLoginModal(true);
-                        }}
-                    />
+                    <div ref={previewRef}>
+                        <PlaystoreReportPreview
+                            appName={data?.app_name || data?.app_title || "Your App"}
+                            appId={data?.app_id || ""}
+                            rating={
+                                data?.rating ??
+                                data?.app_rating ??
+                                "4.4"
+                            }
+                            reviewCount={
+                                data?.review_count ??
+                                data?.total_reviews ??
+                                "600"
+                            }
+                            onLoginClick={() => {
+                                setClaimError("");
+                                setShowLoginModal(true);
+                            }}
+                        />
+                    </div>
 
                     {claimError && (
                         <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">

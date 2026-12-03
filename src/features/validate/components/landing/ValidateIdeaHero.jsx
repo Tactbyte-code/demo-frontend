@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
     ArrowRight,
     Sparkles,
@@ -38,6 +39,7 @@ import ValidateReportPreview from "../workspace/analysis/ValidateReportPreview";
 import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
 
 const POLL_INTERVAL_MS = 3000;
+const SMOOTH_EASE = [0.22, 1, 0.36, 1];
 
 const steps = [
     {
@@ -694,21 +696,44 @@ const ValidateIdeaHero = () => {
 
                 {/* Main container */}
                 <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-6 pb-5 pt-24 sm:px-10 lg:px-12 lg:pb-5 lg:pt-24">
-
                     {/* Hero content */}
-                    <main className="flex flex-1 flex-col items-center justify-center py-12 lg:py-5">
-                        <div className="mx-auto w-full max-w-[850px] text-center">
-
+                    <main
+                        className={`flex flex-1 flex-col items-center py-12 lg:py-5 ${activeQueryId ? "justify-start" : "justify-center"
+                            }`}
+                    >
+                        <motion.div
+                            layout="position"
+                            transition={{
+                                layout: { duration: 0.55, ease: SMOOTH_EASE },
+                            }}
+                            className="mx-auto w-full max-w-[850px] text-center"
+                        >
                             {/* Heading */}
-                            <h1 className="mx-auto max-w-200 text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#1C103E] sm:text-5xl lg:text-[56px]">
+                            <motion.h1
+                                layout="position"
+                                transition={{
+                                    layout: {
+                                        duration: 0.55,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                className="mx-auto max-w-200 text-[36px] font-extrabold leading-[1.13] tracking-tight text-[#1C103E] sm:text-5xl lg:text-[56px]"
+                            >
                                 Your next big idea deserves{" "}
                                 <span className="bg-linear-to-r from-[#7024E8] via-[#A22BDD] to-[#F02D87] bg-clip-text text-transparent">
                                     validation.
                                 </span>
-                            </h1>
+                            </motion.h1>
 
                             {/* Idea Form */}
-                            <form
+                            <motion.form
+                                layout="position"
+                                transition={{
+                                    layout: {
+                                        duration: 0.55,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
                                 onSubmit={handleValidate}
                                 className="idea-form-glow mx-auto mt-8 w-full max-w-[790px] rounded-xl bg-white p-5 text-left shadow-[0_18px_55px_rgba(113,56,213,0.14)] transition-shadow duration-300 hover:shadow-[0_22px_65px_rgba(113,56,213,0.19)] sm:p-7"
                             >
@@ -751,129 +776,345 @@ const ValidateIdeaHero = () => {
                                         </span>
                                     </div>
 
-                                    {!activeQueryId && (
-                                        <button
-                                            type="submit"
-                                            disabled={isSubmitting || !idea.trim()}
-                                            className="flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-lg bg-linear-to-r from-[#7628ED] via-[#B22AE1] to-[#F02D83] px-7 text-sm font-bold text-white shadow-lg shadow-[#9326D5]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#9326D5]/35 disabled:cursor-not-allowed disabled:opacity-60"
-                                        >
-                                            {isSubmitting ? (
-                                                <>
-                                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                                    Starting analysis...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Validate My Idea
-                                                    <ArrowRight className="h-4 w-4" />
-                                                </>
-                                            )}
-                                        </button>
-                                    )}
+                                    <AnimatePresence initial={false}>
+                                        {!activeQueryId && (
+                                            <motion.button
+                                                key="validate-submit-btn"
+                                                type="submit"
+                                                initial={{ opacity: 0, scale: 0.96 }}
+                                                animate={{
+                                                    opacity: 1,
+                                                    scale: 1,
+                                                    transition: {
+                                                        duration: 0.25,
+                                                        ease: SMOOTH_EASE,
+                                                    },
+                                                }}
+                                                exit={{
+                                                    opacity: 0,
+                                                    scale: 0.96,
+                                                    transition: {
+                                                        duration: 0.2,
+                                                        ease: SMOOTH_EASE,
+                                                    },
+                                                }}
+                                                disabled={isSubmitting || !idea.trim()}
+                                                className="flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-lg bg-linear-to-r from-[#7628ED] via-[#B22AE1] to-[#F02D83] px-7 text-sm font-bold text-white shadow-lg shadow-[#9326D5]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#9326D5]/35 disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                                {isSubmitting ? (
+                                                    <>
+                                                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                                        Starting analysis...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Validate My Idea
+                                                        <ArrowRight className="h-4 w-4" />
+                                                    </>
+                                                )}
+                                            </motion.button>
+                                        )}
+                                    </AnimatePresence>
                                 </div>
 
-                                {error && (
-                                    <p className="px-1 pt-3 text-sm font-medium text-red-500">
-                                        {error}
-                                    </p>
-                                )}
-                            </form>
+                                <AnimatePresence initial={false}>
+                                    {error && (
+                                        <motion.p
+                                            key="form-error"
+                                            initial={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                            }}
+                                            animate={{
+                                                opacity: 1,
+                                                height: "auto",
+                                                y: 0,
+                                                transition: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                height: 0,
+                                                y: -4,
+                                                transition: {
+                                                    duration: 0.2,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            }}
+                                            className="overflow-hidden px-1 pt-3 text-sm font-medium text-red-500"
+                                        >
+                                            {error}
+                                        </motion.p>
+                                    )}
+                                </AnimatePresence>
+                            </motion.form>
 
                             {/* Analysis Progress */}
-                            {activeQueryId && (
-                                <div
-                                    id="validate-analysis-progress"
-                                    className="relative left-1/2 mt-6 w-[min(1100px,calc(100vw-2rem))] -translate-x-1/2 scroll-mt-5 sm:w-[min(1100px,calc(100vw-5rem))]"
-                                >
-                                    {isCompleted && requiresLogin && !user ? (
-                                        <ValidateReportPreview
-                                            idea={idea}
-                                            onUnlock={handleUnlockReport}
-                                        />
-                                    ) : (
-                                        <ValidateAnalysisProgress
-                                            currentStage={currentStage}
-                                            currentStageLabel={currentStageLabel}
-                                            statusFetched={statusFetched}
-                                            hasError={hasError}
-                                            failureReason={failureReason}
-                                            isCompleted={isCompleted}
-                                            requiresLogin={requiresLogin}
-                                            user={user}
-                                            showLoginModal={showLoginModal}
-                                            completedSteps={completedSteps}
-                                            getStepState={getStepState}
-                                            onOpenLogin={handleOpenLogin}
-                                            onStartNewAnalysis={handleStartNewAnalysis}
-                                        />
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                            <AnimatePresence initial={false}>
+                                {activeQueryId && (
+                                    <motion.div
+                                        key="validate-analysis-progress"
+                                        id="validate-analysis-progress"
+                                        initial={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 18,
+                                        }}
+                                        animate={{
+                                            opacity: 1,
+                                            height: "auto",
+                                            y: 0,
+                                            transition: {
+                                                height: {
+                                                    duration: 0.5,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.4,
+                                                    delay: 0.1,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.5,
+                                                    delay: 0.08,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                            transitionEnd: {
+                                                overflow: "visible",
+                                            },
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            height: 0,
+                                            y: 12,
+                                            overflow: "hidden",
+                                            transition: {
+                                                height: {
+                                                    duration: 0.35,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                opacity: {
+                                                    duration: 0.25,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                                y: {
+                                                    duration: 0.3,
+                                                    ease: SMOOTH_EASE,
+                                                },
+                                            },
+                                        }}
+                                        className="relative left-1/2 w-[min(1100px,calc(100vw-2rem))] -translate-x-1/2 scroll-mt-12 overflow-hidden sm:w-[min(1100px,calc(100vw-5rem))]"
+                                    >
+                                        <div className="flow-root pt-6">
+                                            <AnimatePresence
+                                                mode="wait"
+                                                initial={false}
+                                            >
+                                                {isCompleted &&
+                                                    requiresLogin &&
+                                                    !user ? (
+                                                    <motion.div
+                                                        key="validate-report-preview"
+                                                        initial={{
+                                                            opacity: 0,
+                                                            y: 14,
+                                                        }}
+                                                        animate={{
+                                                            opacity: 1,
+                                                            y: 0,
+                                                            transition: {
+                                                                duration: 0.4,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                        exit={{
+                                                            opacity: 0,
+                                                            y: -10,
+                                                            transition: {
+                                                                duration: 0.25,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                    >
+                                                        <ValidateReportPreview
+                                                            idea={idea}
+                                                            onUnlock={
+                                                                handleUnlockReport
+                                                            }
+                                                        />
+                                                    </motion.div>
+                                                ) : (
+                                                    <motion.div
+                                                        key="validate-progress-tracker"
+                                                        initial={{
+                                                            opacity: 0,
+                                                            y: 12,
+                                                        }}
+                                                        animate={{
+                                                            opacity: 1,
+                                                            y: 0,
+                                                            transition: {
+                                                                duration: 0.35,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                        exit={{
+                                                            opacity: 0,
+                                                            y: -10,
+                                                            transition: {
+                                                                duration: 0.25,
+                                                                ease: SMOOTH_EASE,
+                                                            },
+                                                        }}
+                                                    >
+                                                        <ValidateAnalysisProgress
+                                                            currentStage={
+                                                                currentStage
+                                                            }
+                                                            currentStageLabel={
+                                                                currentStageLabel
+                                                            }
+                                                            statusFetched={
+                                                                statusFetched
+                                                            }
+                                                            hasError={hasError}
+                                                            failureReason={
+                                                                failureReason
+                                                            }
+                                                            isCompleted={
+                                                                isCompleted
+                                                            }
+                                                            requiresLogin={
+                                                                requiresLogin
+                                                            }
+                                                            user={user}
+                                                            showLoginModal={
+                                                                showLoginModal
+                                                            }
+                                                            completedSteps={
+                                                                completedSteps
+                                                            }
+                                                            getStepState={
+                                                                getStepState
+                                                            }
+                                                            onOpenLogin={
+                                                                handleOpenLogin
+                                                            }
+                                                            onStartNewAnalysis={
+                                                                handleStartNewAnalysis
+                                                            }
+                                                        />
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </motion.div>
                     </main>
 
                     {/* How It Works */}
-                    {!activeQueryId && (
-                        <footer className="w-full shrink-0 pb-3 pt-5 lg:pt-3">
-                            <div className="mx-auto max-w-[1050px]">
+                    <AnimatePresence initial={false}>
+                        {!activeQueryId && (
+                            <motion.footer
+                                key="how-it-works-footer"
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {
+                                        duration: 0.45,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                exit={{
+                                    opacity: 0,
+                                    height: 0,
+                                    y: 12,
+                                    overflow: "hidden",
+                                    transition: {
+                                        duration: 0.35,
+                                        ease: SMOOTH_EASE,
+                                    },
+                                }}
+                                className="w-full shrink-0 pb-3 pt-5 lg:pt-3"
+                            >
+                                <div className="mx-auto max-w-[1050px]">
+                                    <div className="mb-5 flex items-center justify-center gap-3">
+                                        <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#D8B9F5]" />
 
-                                <div className="mb-5 flex items-center justify-center gap-3">
-                                    <div className="h-px w-10 bg-gradient-to-r from-transparent to-[#D8B9F5]" />
+                                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8B65B5]">
+                                            How it works
+                                        </p>
 
-                                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8B65B5]">
-                                        How it works
-                                    </p>
+                                        <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#D8B9F5]" />
+                                    </div>
 
-                                    <div className="h-px w-10 bg-gradient-to-l from-transparent to-[#D8B9F5]" />
-                                </div>
+                                    <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
+                                        {steps.map((step, index) => {
+                                            const Icon = step.icon;
 
-                                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center md:gap-4">
-                                    {steps.map((step, index) => {
-                                        const Icon = step.icon;
-
-                                        return (
-                                            <div key={step.number} className="contents">
-                                                <div className="group relative flex items-center gap-4 rounded-2xl border border-[#E9DDF5] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(75,35,120,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D2B4F0] hover:shadow-[0_12px_28px_rgba(113,56,213,0.11)]">
-
-                                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3E8FF] to-[#FCE7F3] transition-transform duration-300 group-hover:scale-105">
-                                                        <Icon
-                                                            className="h-6 w-6 text-[#8528DF]"
-                                                            strokeWidth={1.8}
-                                                        />
-                                                    </div>
-
-                                                    <div className="min-w-0">
-                                                        <div className="mb-1 flex items-center gap-2">
-                                                            <span className="text-[10px] font-bold uppercase tracking-widest text-[#A27BC8]">
-                                                                Step {step.number}
-                                                            </span>
+                                            return (
+                                                <div
+                                                    key={step.number}
+                                                    className="contents"
+                                                >
+                                                    <div className="group relative flex items-center gap-4 rounded-2xl border border-[#E9DDF5] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(75,35,120,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D2B4F0] hover:shadow-[0_12px_28px_rgba(113,56,213,0.11)]">
+                                                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3E8FF] to-[#FCE7F3] transition-transform duration-300 group-hover:scale-105">
+                                                            <Icon
+                                                                className="h-6 w-6 text-[#8528DF]"
+                                                                strokeWidth={
+                                                                    1.8
+                                                                }
+                                                            />
                                                         </div>
 
-                                                        <h3 className="text-sm font-bold tracking-tight text-[#29154F] sm:text-base">
-                                                            {step.title}
-                                                        </h3>
+                                                        <div className="min-w-0">
+                                                            <div className="mb-1 flex items-center gap-2">
+                                                                <span className="text-[10px] font-bold uppercase tracking-widest text-[#A27BC8]">
+                                                                    Step{" "}
+                                                                    {
+                                                                        step.number
+                                                                    }
+                                                                </span>
+                                                            </div>
 
-                                                        <p className="mt-1 text-xs font-medium leading-5 text-[#88769F]">
-                                                            {step.description}
-                                                        </p>
+                                                            <h3 className="text-sm font-bold tracking-tight text-[#29154F] sm:text-base">
+                                                                {step.title}
+                                                            </h3>
+
+                                                            <p className="mt-1 text-xs font-medium leading-5 text-[#88769F]">
+                                                                {
+                                                                    step.description
+                                                                }
+                                                            </p>
+                                                        </div>
                                                     </div>
+
+                                                    {index !==
+                                                        steps.length - 1 && (
+                                                            <div className="hidden items-center justify-center md:flex">
+                                                                <ArrowRight
+                                                                    className="h-5 w-5 text-[#C4A3E5]"
+                                                                    strokeWidth={
+                                                                        1.8
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        )}
                                                 </div>
-
-                                                {index !== steps.length - 1 && (
-                                                    <div className="hidden items-center justify-center md:flex">
-                                                        <ArrowRight
-                                                            className="h-5 w-5 text-[#C4A3E5]"
-                                                            strokeWidth={1.8}
-                                                        />
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        </footer>
-                    )}
+                            </motion.footer>
+                        )}
+                    </AnimatePresence>
                 </div>
             </section>
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import WorkspaceSidebar from "@/features/reddit/components/workspace/RedditWorkspaceSidebar";
-import WorkspaceGuard from "@/features/reddit/components/workspace/WorkspaceGuard";
+import RedditWorkspaceGuard from "@/features/reddit/components/workspace/RedditWorkspaceGuard";
 import WorkspaceTopbar from "@/features/reddit/components/workspace/WorkspaceTopbar";
 import { motion } from "framer-motion";
 
@@ -10,7 +10,7 @@ export default function WorkspaceLayout({ children }) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     return (
-        <WorkspaceGuard>
+        <RedditWorkspaceGuard>
             <div className="min-h-screen bg-background">
                 <WorkspaceSidebar
                     collapsed={sidebarCollapsed}
@@ -36,6 +36,6 @@ export default function WorkspaceLayout({ children }) {
                     </div>
                 </motion.main>
             </div>
-        </WorkspaceGuard>
+        </RedditWorkspaceGuard>
     );
 }

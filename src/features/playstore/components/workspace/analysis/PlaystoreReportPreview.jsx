@@ -384,7 +384,7 @@ export default function PlaystoreReportPreview({
 
             {/* Dark Unlock Overlay */}
             <div className="absolute inset-x-0 bottom-0 top-[150px] z-10 flex items-center justify-center px-4 py-8 sm:top-[145px]">
-                <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#14251F] p-7 text-center shadow-2xl shadow-black/30 sm:p-9">
+                <div data-login-prompt className="w-full max-w-md rounded-lg border border-white/10 bg-[#14251F] p-7 text-center shadow-2xl shadow-black/30 sm:p-9">
 
                     <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-md border border-emerald-400/20 bg-emerald-400/10">
                         <LockKeyhole
@@ -421,7 +421,7 @@ export default function PlaystoreReportPreview({
                     <button
                         type="button"
                         onClick={onLoginClick}
-                        className="mt-7 inline-flex w-full items-center cursor-pointer justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98]"
+                        className="mt-7 inline-flex w-full items-center cursor-pointer justify-center gap-2 rounded-md bg-emerald-500 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98]"
                     >
                         Log in to unlock report
                         <ArrowRight size={17} />

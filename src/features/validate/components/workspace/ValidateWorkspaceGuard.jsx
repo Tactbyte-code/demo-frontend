@@ -1,30 +1,22 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 
-export default function WorkspaceGuard({ children }) {
+export default function ValidateIdeaWorkspaceGuard({ children }) {
     const router = useRouter();
-    const pathname = usePathname();
 
     const user = useAuthStore((state) => state.user);
     const loading = useAuthStore((state) => state.loading);
 
-    // Guests can access the analysis list and individual analysis progress pages.
-    const isGuestAllowedRoute =
-        pathname === "/validate-idea/analysis" ||
-        /^\/validate-idea\/analysis\/[^/]+$/.test(pathname);
-
     useEffect(() => {
-        if (loading) return;
-
-        if (!user && !isGuestAllowedRoute) {
-            router.replace("/validate-idea/analysis");
+        if (!loading && !user) {
+            router.replace("/validate-idea");
         }
-    }, [user, loading, isGuestAllowedRoute, router]);
+    }, [user, loading, router]);
 
-    // Show only a loading spinner while authentication is resolving.
+    // Wait until authentication is resolved.
     if (loading) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-white">
@@ -33,8 +25,8 @@ export default function WorkspaceGuard({ children }) {
         );
     }
 
-    // Prevent protected content from briefly appearing before redirect.
-    if (!user && !isGuestAllowedRoute) return null;
+    // Prevent protected workspace content from flashing before redirect.
+    if (!user) return null;
 
     return children;
 }
