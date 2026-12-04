@@ -288,7 +288,7 @@ export default function ProductHeader() {
                                     key={product.href}
                                     href={product.href}
                                     aria-current={active ? "page" : undefined}
-                                    className={`relative inline-flex h-11 items-center gap-1 rounded-lg px-3.5 text-[13px] font-semibold transition-all duration-200 lg:px-4 ${active
+                                    className={`relative inline-flex h-11 items-center gap-1 rounded-md px-3.5 text-[13px] font-semibold transition-all duration-200 lg:px-4 ${active
                                         ? "bg-[#F3EAFF] text-[#7138D5]"
                                         : "text-slate-600 hover:bg-[#faf7ff] hover:text-[#7138D5]"
                                         }`}
