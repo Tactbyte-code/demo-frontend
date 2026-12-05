@@ -1,12 +1,9 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname } from "next/navigation";
 import {
-    Bell,
     Coins,
-    CheckCheck,
     Sparkles,
     FileText,
     Download,
@@ -16,6 +13,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useGetQuery } from "@/features/reddit/hooks/useGetQuery";
 import { useCreditStore } from "@/store/useCreditStore";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 const SAMPLE_NOTIFICATIONS = [
     {
@@ -270,116 +268,7 @@ export default function RedditWorkspaceTopbar({
                 {/* Vertical separator */}
                 <div className="mx-1 hidden h-7 w-px bg-[#FFE0D2] sm:block" />
 
-                {/* Notifications */}
-                <div ref={notifRef} className="relative">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setNotifOpen((prev) => !prev);
-                            setExportOpen(false);
-                        }}
-                        aria-label="Notifications"
-                        aria-expanded={notifOpen}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-md transition ${notifOpen
-                            ? "bg-[#FFECE3] text-[#FF4500]"
-                            : "text-slate-500 hover:bg-[#FFF5F0] hover:text-[#FF4500]"
-                            }`}
-                    >
-                        <Bell size={19} />
-
-                        {unreadCount > 0 && (
-                            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF4500] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
-
-                    <AnimatePresence>
-                        {notifOpen && (
-                            <motion.div
-                                initial={{
-                                    opacity: 0,
-                                    y: -6,
-                                    scale: 0.97,
-                                }}
-                                animate={{
-                                    opacity: 1,
-                                    y: 0,
-                                    scale: 1,
-                                }}
-                                exit={{
-                                    opacity: 0,
-                                    y: -6,
-                                    scale: 0.97,
-                                }}
-                                transition={{ duration: 0.16 }}
-                                className="absolute right-0 top-full mt-2 w-80 origin-top-right overflow-hidden rounded-xl border border-[#FFE0D2] bg-white shadow-2xl shadow-orange-900/10"
-                            >
-                                <div className="flex items-center justify-between border-b border-[#FFE0D2] px-4 py-3">
-                                    <p className="text-sm font-semibold text-[#291714]">
-                                        Notifications
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={markAllRead}
-                                        disabled={unreadCount === 0}
-                                        className="flex items-center gap-1 text-xs font-medium text-[#FF4500] transition hover:text-[#D93800] disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        <CheckCheck size={14} />
-                                        Mark all read
-                                    </button>
-                                </div>
-
-                                <div className="max-h-80 overflow-y-auto">
-                                    {items.length === 0 ? (
-                                        <p className="px-4 py-8 text-center text-sm text-slate-400">
-                                            You&apos;re all caught up.
-                                        </p>
-                                    ) : (
-                                        items.map((n) => {
-                                            const Icon = n.icon;
-
-                                            return (
-                                                <div
-                                                    key={n.id}
-                                                    className={`flex gap-3 px-4 py-3 transition hover:bg-[#FFF8F5] ${n.unread
-                                                        ? "bg-[#FFFAF7]"
-                                                        : ""
-                                                        }`}
-                                                >
-                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFECE3] text-[#FF4500]">
-                                                        {Icon && <Icon size={15} />}
-                                                    </div>
-
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-start justify-between gap-2">
-                                                            <p className="text-[13px] font-semibold text-[#291714]">
-                                                                {n.title}
-                                                            </p>
-
-                                                            {n.unread && (
-                                                                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF4500]" />
-                                                            )}
-                                                        </div>
-
-                                                        <p className="text-xs text-slate-500">
-                                                            {n.desc}
-                                                        </p>
-
-                                                        <p className="mt-1 text-[10px] font-medium text-slate-400">
-                                                            {n.time}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
+                <NotificationBell />
             </div>
         </header>
     );

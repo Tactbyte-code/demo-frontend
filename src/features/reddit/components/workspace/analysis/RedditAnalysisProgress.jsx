@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
     AlertCircle,
@@ -17,6 +19,7 @@ import {
     useRetrySearch,
     useRetrySummarize,
 } from "@/features/reddit/hooks/useRedditAnalysis";
+import { notificationKeys } from "@/features/notifications/hooks/notifications.keys";
 import {
     PIPELINE_STEPS,
     RSTATUS,
@@ -30,6 +33,8 @@ export default function RedditAnalysisProgress({
     onCompleted,
     onStartNewAnalysis,
 }) {
+    const queryClient = useQueryClient();
+
     const {
         data,
         isLoading,
@@ -59,7 +64,6 @@ export default function RedditAnalysisProgress({
     }, [queryId]);
 
     // Trigger the next pipeline stage based on the actual backend status.
-    // This follows the same logic as RedditAnalysisPage.
     useEffect(() => {
         if (!status) return;
 
@@ -96,13 +100,18 @@ export default function RedditAnalysisProgress({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [status, queryId]);
 
-    // Notify the hero once the backend reports completion.
+    // Refresh notifications once the backend reports completion.
     useEffect(() => {
         if (!isCompleted || completedRef.current) return;
 
         completedRef.current = true;
+
+        queryClient.invalidateQueries({
+            queryKey: notificationKeys.all,
+        });
+
         onCompleted?.();
-    }, [isCompleted, onCompleted]);
+    }, [isCompleted, onCompleted, queryClient]);
 
     // Determine the state of each pipeline step.
     const getStepState = (stepKey) => {
@@ -165,7 +174,7 @@ export default function RedditAnalysisProgress({
                 </p>
             </div>
         );
-    };
+    }
 
     // Status request error.
     if (isError) {
@@ -191,7 +200,7 @@ export default function RedditAnalysisProgress({
                 </button>
             </div>
         );
-    };
+    }
 
     // Pipeline failure.
     if (isFailed) {
@@ -238,7 +247,7 @@ export default function RedditAnalysisProgress({
                 </div>
             </div>
         );
-    };
+    }
 
     return (
         <div className="overflow-hidden rounded-2xl border border-orange-100/80 bg-white shadow-[0_12px_45px_rgba(255,69,0,0.08)]">
