@@ -15,6 +15,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { getQuery } from "@/lib/api/playstore";
 import { useCreditStore } from "@/store/useCreditStore";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 const SAMPLE_NOTIFICATIONS = [
     {
@@ -285,104 +286,7 @@ export default function PlaystoreWorkspaceTopbar({
                 {/* Vertical separator */}
                 <div className="mx-1 h-8 w-px bg-[#E2EAE4]" />
 
-                {/* Notifications */}
-                <div className="relative">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setNotifOpen((prev) => !prev);
-                            setExportOpen(false);
-                        }}
-                        aria-label="Notifications"
-                        aria-expanded={notifOpen}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-md transition ${notifOpen
-                            ? "bg-[#E5F5E9] text-[#188038]"
-                            : "text-[#718477] hover:bg-[#E5F5E9] hover:text-[#188038]"
-                            }`}
-                    >
-                        <Bell size={19} />
-
-                        {unreadCount > 0 && (
-                            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EA4335] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
-
-                    <AnimatePresence>
-                        {notifOpen && (
-                            <motion.div
-                                initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                                transition={{ duration: 0.16 }}
-                                className="absolute right-0 top-full z-50 mt-2 w-80 origin-top-right overflow-hidden rounded-xl border border-[#DCEBE0] bg-white shadow-2xl shadow-[#142B1B]/10"
-                            >
-                                <div className="flex items-center justify-between border-b border-[#DCEBE0] px-4 py-3">
-                                    <p className="text-sm font-semibold text-[#142B1B]">
-                                        Notifications
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={markAllRead}
-                                        disabled={unreadCount === 0}
-                                        className="flex items-center gap-1 text-xs font-medium text-[#188038] transition hover:text-[#146C2E] disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        <CheckCheck size={14} />
-                                        Mark all read
-                                    </button>
-                                </div>
-
-                                <div className="max-h-80 overflow-y-auto">
-                                    {items.length === 0 ? (
-                                        <p className="px-4 py-8 text-center text-sm text-[#718477]">
-                                            You&apos;re all caught up.
-                                        </p>
-                                    ) : (
-                                        items.map((n) => {
-                                            const Icon = n.icon;
-
-                                            return (
-                                                <div
-                                                    key={n.id}
-                                                    className={`flex gap-3 px-4 py-3 transition hover:bg-[#F8FCF9] ${n.unread
-                                                        ? "bg-[#F8FCF9]"
-                                                        : ""
-                                                        }`}
-                                                >
-                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F5E9] text-[#188038]">
-                                                        {Icon && <Icon size={15} />}
-                                                    </div>
-
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-start justify-between gap-2">
-                                                            <p className="text-[13px] font-semibold text-[#142B1B]">
-                                                                {n.title}
-                                                            </p>
-
-                                                            {n.unread && (
-                                                                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#34A853]" />
-                                                            )}
-                                                        </div>
-
-                                                        <p className="text-xs text-[#718477]">
-                                                            {n.desc}
-                                                        </p>
-
-                                                        <p className="mt-1 text-[10px] font-medium text-[#718477]">
-                                                            {n.time}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
+                <NotificationBell />
             </div>
         </header>
     );

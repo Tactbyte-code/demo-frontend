@@ -1,4 +1,3 @@
-
 "use client";
 
 import { createPortal } from "react-dom";
@@ -12,8 +11,6 @@ import {
 } from "framer-motion";
 import {
     X,
-    Zap,
-    Sparkles,
     Check,
     AlertCircle,
     Loader2,
@@ -262,8 +259,8 @@ export default function CreditPurchaseModal({
                                                 <div
                                                     key={option.id}
                                                     className={`relative rounded-xl border p-4 flex flex-col transition-all ${isPopular
-                                                            ? "border-amber-400/50 bg-amber-400/[0.07] shadow-[0_0_25px_rgba(245,158,11,0.07)]"
-                                                            : "border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.05] hover:border-white/[0.15]"
+                                                        ? "border-amber-400/50 bg-amber-400/[0.07] shadow-[0_0_25px_rgba(245,158,11,0.07)]"
+                                                        : "border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.05] hover:border-white/[0.15]"
                                                         }`}
                                                 >
                                                     {isPopular && (
@@ -273,10 +270,10 @@ export default function CreditPurchaseModal({
                                                     )}
 
                                                     <span className={`text-xs font-semibold ${option.id === "starter"
-                                                            ? "text-blue-400"
-                                                            : option.id === "builder"
-                                                                ? "text-amber-400"
-                                                                : "text-purple-400"
+                                                        ? "text-blue-400"
+                                                        : option.id === "builder"
+                                                            ? "text-amber-400"
+                                                            : "text-purple-400"
                                                         }`}>
                                                         {option.label}
                                                     </span>
@@ -324,8 +321,8 @@ export default function CreditPurchaseModal({
                                                             }
                                                             disabled={isProcessing}
                                                             className={`w-full py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 ${isPopular
-                                                                    ? "bg-amber-400 hover:bg-amber-300 text-zinc-950"
-                                                                    : "bg-white/[0.08] hover:bg-white/[0.13] text-zinc-200 border border-white/[0.06]"
+                                                                ? "bg-amber-400 hover:bg-amber-300 text-zinc-950"
+                                                                : "bg-white/[0.08] hover:bg-white/[0.13] text-zinc-200 border border-white/[0.06]"
                                                                 }`}
                                                         >
                                                             {purchasingPlan === option.id ? (

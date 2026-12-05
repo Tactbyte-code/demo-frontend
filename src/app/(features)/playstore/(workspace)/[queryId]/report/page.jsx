@@ -35,6 +35,7 @@ import { usePlaystoreQueryStatus } from "@/features/playstore/hooks/usePlaystore
 import { PSTATUS } from "@/utils/playstore/status";
 import { useCreditStore } from "@/store/useCreditStore";
 import PrintablePlaystoreReport from "@/features/playstore/components/workspace/analysis/pdf/PrintablePlaystoreReport";
+import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
 
 // ── Data hooks ────────────────────────────────────────────────────────────
 const usePlaystoreResult = (queryId, enabled) =>
@@ -42,6 +43,7 @@ const usePlaystoreResult = (queryId, enabled) =>
         queryKey: ["playstore-query-result", queryId],
         queryFn: () => getQueryResult(queryId),
         enabled: !!queryId && enabled,
+        retry: false,
     });
 
 const usePlaystoreReviews = (queryId, enabled) =>
@@ -740,19 +742,43 @@ export default function PlaystoreReportPage() {
     const isCompleted = queryData?.status === PSTATUS.COMPLETED;
     const canLoad = isCompleted && !!user;
 
-    const { data: summary, isLoading: resultLoading, isError: resultError } = usePlaystoreResult(queryId, canLoad);
+    const {
+        data: summary,
+        isLoading: resultLoading,
+        error: resultQueryError,
+        refetch: refetchResult,
+    } = usePlaystoreResult(queryId, canLoad);
     const { data: reviews = [], isLoading: reviewsLoading } = usePlaystoreReviews(queryId, canLoad);
 
+    const [showCreditPurchaseModal, setShowCreditPurchaseModal] = useState(false);
     const [activeTab, setActiveTab] = useState("overview");
     const [direction, setDirection] = useState(0);
     const tabBarRef = useRef(null);
     const tabRefs = useRef({});
+
+    const isInsufficientCredits = resultQueryError?.response?.status === 402;
+
+    useEffect(() => {
+        if (isInsufficientCredits) {
+            setShowCreditPurchaseModal(true);
+        }
+    }, [isInsufficientCredits]);
 
     useEffect(() => {
         if (summary) {
             getCredits(true);
         }
     }, [summary, getCredits]);
+
+    const handlePurchaseSuccess = async () => {
+        await getCredits(true);
+
+        const result = await refetchResult();
+
+        if (!result.isError && result.data) {
+            setShowCreditPurchaseModal(false);
+        }
+    };
 
     // Guests go back to the analysis page (login prompt); unfinished analyses go back to progress.
     useEffect(() => {
@@ -796,17 +822,41 @@ export default function PlaystoreReportPage() {
         );
     };
 
-    if (resultError || !summary) {
+    if (resultQueryError || !summary) {
         return (
-            <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
-                <p className="text-sm font-medium text-rose-600">We couldn&apos;t load this report.</p>
-                <button
-                    onClick={() => router.push("/playstore")}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-emerald-300"
-                >
-                    <ArrowLeft size={16} /> Back
-                </button>
-            </div>
+            <>
+                <CreditPurchaseModal
+                    isOpen={showCreditPurchaseModal}
+                    onClose={() => setShowCreditPurchaseModal(false)}
+                    user={user}
+                    redirectAfterPurchase={false}
+                    onPurchaseSuccess={handlePurchaseSuccess}
+                />
+
+                <div className="flex min-h-[91vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
+                    <p className="text-sm font-medium text-slate-600">
+                        {isInsufficientCredits
+                            ? "You need more credits to access this report."
+                            : "We couldn't load this report."}
+                    </p>
+
+                    {isInsufficientCredits && (
+                        <button
+                            onClick={() => setShowCreditPurchaseModal(true)}
+                            className="cursor-pointer rounded-md bg-[#01875F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#016F4D]"
+                        >
+                            Top Up Credits
+                        </button>
+                    )}
+
+                    <button
+                        onClick={() => router.push("/playstore")}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-emerald-300"
+                    >
+                        <ArrowLeft size={16} /> Back
+                    </button>
+                </div>
+            </>
         );
     };
 

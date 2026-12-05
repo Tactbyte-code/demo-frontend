@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
@@ -31,6 +30,8 @@ import WorkspaceCreditCard from "@/components/shared/WorkspaceCreditCard";
 import { useCreditStore } from "@/store/useCreditStore";
 import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
 import { useGetQueries } from "@/features/reddit/hooks/useGetQueries";
+import { useQueryClient } from "@tanstack/react-query";
+import { notificationKeys } from "@/features/notifications/hooks/notifications.keys";
 
 const labelClass = (collapsed) =>
     `overflow-hidden whitespace-nowrap transition-opacity duration-200 ${collapsed
@@ -73,6 +74,8 @@ export default function RedditWorkspaceSidebar({
     const router = useRouter();
 
     const user = useAuthStore((state) => state.user);
+
+    const queryClient = useQueryClient();
 
     const loading = useAuthStore((state) => state.loading);
     const clearAuth = useAuthStore((state) => state.clearAuth);
@@ -204,6 +207,14 @@ export default function RedditWorkspaceSidebar({
         setSortMenuOpen(false);
     };
 
+    const handlePurchaseSuccess = async () => {
+        await useCreditStore.getState().getCredits(true);
+
+        await queryClient.invalidateQueries({
+            queryKey: notificationKeys.all,
+        });
+    };
+
     const activeSortLabel =
         sortOptions.find((option) => option.value === sortOrder)?.label ||
         "Most recent";
@@ -266,7 +277,7 @@ export default function RedditWorkspaceSidebar({
                         ease: [0.22, 1, 0.36, 1],
                     },
                 }}
-                className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col overflow-visible bg-[#291714] max-lg:!w-[280px] ${mobileOpen
+                className={`fixed inset-y-0 left-0 z-50 flex w-70 flex-col overflow-visible bg-[#291714] max-lg:!w-[280px] ${mobileOpen
                     ? "translate-x-0"
                     : "-translate-x-full lg:translate-x-0"
                     }`}
@@ -801,6 +812,7 @@ export default function RedditWorkspaceSidebar({
                     onClose={() => setShowCreditPurchaseModal(false)}
                     user={user}
                     redirectAfterPurchase={false}
+                    onPurchaseSuccess={handlePurchaseSuccess}
                 />
             </motion.aside>
         </>

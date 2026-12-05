@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import WorkspaceSidebar from "@/features/reddit/components/workspace/RedditWorkspaceSidebar";
 import RedditWorkspaceGuard from "@/features/reddit/components/workspace/RedditWorkspaceGuard";
 import WorkspaceTopbar from "@/features/reddit/components/workspace/WorkspaceTopbar";
-import { motion } from "framer-motion";
 
 export default function WorkspaceLayout({ children }) {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -27,7 +27,7 @@ export default function WorkspaceLayout({ children }) {
                         duration: 0.3,
                         ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="min-h-screen min-w-0 max-lg:!ml-0"
+                    className="min-h-screen min-w-0 max-lg:ml-0!"
                 >
                     <WorkspaceTopbar />
 

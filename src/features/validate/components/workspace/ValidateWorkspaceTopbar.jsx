@@ -17,6 +17,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useGetQueries as useGetValidateQueries } from "@/features/validate/hooks/useGetQueries";
 import { useCreditStore } from "@/store/useCreditStore";
 import { useAuthStore } from "@/store/authStore";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 const SAMPLE_NOTIFICATIONS = [
     {
@@ -156,17 +157,6 @@ export default function ValidateWorkspaceTopbar({
         window.print();
     };
 
-    // const handleDownloadPDF = () => {
-    //     setExportOpen(false);
-
-    //     if (onDownloadPDF) {
-    //         onDownloadPDF();
-    //         return;
-    //     }
-
-    //     window.print();
-    // };
-
     return (
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E9DDF5] bg-white/80 px-5 backdrop-blur-md sm:px-8">
             {/* Left: Query title */}
@@ -291,116 +281,7 @@ export default function ValidateWorkspaceTopbar({
                 {/* Vertical separator */}
                 <div className="mx-1 hidden h-7 w-px bg-[#E9D5FF] sm:block" />
 
-                {/* Notifications */}
-                <div ref={notifRef} className="relative">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setNotifOpen((prev) => !prev);
-                            setExportOpen(false);
-                        }}
-                        aria-label="Notifications"
-                        aria-expanded={notifOpen}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${notifOpen
-                            ? "bg-[#F3E8FF] text-[#7E22CE]"
-                            : "text-slate-500 hover:bg-[#FAF5FF] hover:text-[#7E22CE]"
-                            }`}
-                    >
-                        <Bell size={19} />
-
-                        {unreadCount > 0 && (
-                            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#7E22CE] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
-
-                    <AnimatePresence>
-                        {notifOpen && (
-                            <motion.div
-                                initial={{
-                                    opacity: 0,
-                                    y: -6,
-                                    scale: 0.97,
-                                }}
-                                animate={{
-                                    opacity: 1,
-                                    y: 0,
-                                    scale: 1,
-                                }}
-                                exit={{
-                                    opacity: 0,
-                                    y: -6,
-                                    scale: 0.97,
-                                }}
-                                transition={{ duration: 0.16 }}
-                                className="absolute right-0 top-full mt-2 w-80 origin-top-right overflow-hidden rounded-xl border border-[#E9D5FF] bg-white shadow-2xl shadow-purple-900/10"
-                            >
-                                <div className="flex items-center justify-between border-b border-[#E9D5FF] px-4 py-3">
-                                    <p className="text-sm font-semibold text-[#281344]">
-                                        Notifications
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={markAllRead}
-                                        disabled={unreadCount === 0}
-                                        className="flex items-center gap-1 text-xs font-medium text-[#7E22CE] transition hover:text-[#6B21A8] disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        <CheckCheck size={14} />
-                                        Mark all read
-                                    </button>
-                                </div>
-
-                                <div className="max-h-80 overflow-y-auto">
-                                    {items.length === 0 ? (
-                                        <p className="px-4 py-8 text-center text-sm text-slate-400">
-                                            You&apos;re all caught up.
-                                        </p>
-                                    ) : (
-                                        items.map((n) => {
-                                            const Icon = n.icon;
-
-                                            return (
-                                                <div
-                                                    key={n.id}
-                                                    className={`flex gap-3 px-4 py-3 transition hover:bg-[#FCF9FF] ${n.unread
-                                                        ? "bg-[#FDFBFF]"
-                                                        : ""
-                                                        }`}
-                                                >
-                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3E8FF] text-[#7E22CE]">
-                                                        {Icon && <Icon size={15} />}
-                                                    </div>
-
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-start justify-between gap-2">
-                                                            <p className="text-[13px] font-semibold text-[#281344]">
-                                                                {n.title}
-                                                            </p>
-
-                                                            {n.unread && (
-                                                                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#7E22CE]" />
-                                                            )}
-                                                        </div>
-
-                                                        <p className="text-xs text-slate-500">
-                                                            {n.desc}
-                                                        </p>
-
-                                                        <p className="mt-1 text-[10px] font-medium text-slate-400">
-                                                            {n.time}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
+                <NotificationBell />
             </div>
         </header>
     );
