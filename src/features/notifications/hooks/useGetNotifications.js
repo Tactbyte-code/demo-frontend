@@ -7,5 +7,9 @@ export const useGetNotifications = (page = 1, pageSize = 10) => {
         queryKey: notificationKeys.list(page, pageSize),
         queryFn: () => getNotifications(page, pageSize),
         staleTime: 30 * 1000,
+        refetchInterval: page === 1 ? 30 * 1000 : false,
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
     });
 };
