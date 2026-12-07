@@ -7,5 +7,9 @@ export const useGetUnreadCount = () => {
         queryKey: notificationKeys.unreadCount(),
         queryFn: getUnreadCount,
         staleTime: 30 * 1000,
+        refetchInterval: 30 * 1000,
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
     });
 };
