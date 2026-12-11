@@ -1,9 +1,9 @@
+import { useAuthStore } from "@/store/authStore";
 import axios from "axios";
-import { getToken } from "@/lib/getToken";
 
 const api = axios.create({
     baseURL: process.env.NEXT_PUBLIC_API_URL,
-    withCredentials: true, // Important: sends guest_session cookie
+    withCredentials: true,
     headers: {
         "Content-Type": "application/json",
     },
@@ -12,7 +12,17 @@ const api = axios.create({
 api.interceptors.request.use(
     async (config) => {
         try {
-            const token = await getToken();
+            const { firebaseUser, accessToken } = useAuthStore.getState();
+
+            let token = null;
+
+            if (firebaseUser) {
+                // Google login: retrieve the latest Firebase ID token
+                token = await firebaseUser.getIdToken();
+            } else if (accessToken) {
+                // Email/password login: use the backend JWT
+                token = accessToken;
+            }
 
             if (token) {
                 config.headers.Authorization = `Bearer ${token}`;

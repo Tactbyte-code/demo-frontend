@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -27,8 +26,13 @@ import { features, navItems } from "@/components/layout/siteNav";
 
 export default function SiteHeader() {
     const user = useAuthStore((state) => state.user);
+    const firebaseUser = useAuthStore((state) => state.firebaseUser);
+
     const router = useRouter();
     const pathname = usePathname();
+
+    console.log('auth store user: ', user);
+    console.log('auth store firebaseUser: ', firebaseUser);
 
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [featuresOpen, setFeaturesOpen] = useState(false);
@@ -74,7 +78,17 @@ export default function SiteHeader() {
             setIsLoggingOut(true);
             closeMenus();
 
-            await signOut(auth);
+            const { firebaseUser, clearAuth } = useAuthStore.getState();
+
+            // Sign out from Firebase only for Google users.
+            if (firebaseUser) {
+                await signOut(auth);
+            }
+
+            // Clear authentication state for both login methods.
+            clearAuth();
+
+            // Reset credits.
             useCreditStore.getState().resetCredits();
 
             router.replace("/");

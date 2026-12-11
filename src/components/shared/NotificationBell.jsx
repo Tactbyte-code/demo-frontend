@@ -422,7 +422,7 @@ export default function NotificationBell() {
                                 ref={listRef}
                                 onScroll={handleListScroll}
                                 onWheel={handleListWheel}
-                                className="h-[300px] max-h-[70vh] overflow-y-auto overscroll-contain"
+                                className="h-[270px] max-h-[70vh] overflow-y-auto overscroll-contain"
                             >
                                 {isInitialLoading ? (
                                     <div className="flex flex-col items-center justify-center gap-2 py-12">

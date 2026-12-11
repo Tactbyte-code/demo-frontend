@@ -13,10 +13,11 @@ import { features, purpleTheme } from "@/components/layout/siteNav";
 export default function HomePage() {
   const user = useAuthStore((state) => state.user);
   const firebaseUser = useAuthStore((state) => state.firebaseUser);
+  const accessToken = useAuthStore((state) => state.accessToken);
 
-  console.log('user: ', user);
-  console.log('firebaseUser: ', firebaseUser);
-
+  console.log('home page user: ', user);
+  console.log('home page firebaseUser: ', firebaseUser);
+  console.log('home page accessToken: ', accessToken);
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-clip bg-[#FDFBFF] text-[#292333]">

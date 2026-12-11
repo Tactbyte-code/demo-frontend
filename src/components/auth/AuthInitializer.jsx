@@ -3,60 +3,117 @@
 import { useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { useAuthStore } from "@/store/authStore";
 import api from "@/lib/axios";
+import { useAuthStore } from "@/store/authStore";
 
 export default function AuthInitializer({ children }) {
     const setAuthState = useAuthStore((state) => state.setAuthState);
     const setAuthError = useAuthStore((state) => state.setAuthError);
+    const setLoading = useAuthStore((state) => state.setLoading);
+    const accessToken = useAuthStore((state) => state.accessToken);
 
     useEffect(() => {
+        setLoading(true);
+
         const unsubscribe = onAuthStateChanged(
             auth,
             async (firebaseUser) => {
-                if (!firebaseUser) {
+                try {
+                    if (firebaseUser) {
+                        // Google authentication
+                        // Ensure Axios uses the Firebase token for /auth/me.
+                        useAuthStore.setState({
+                            firebaseUser,
+                            accessToken: null,
+                        });
+
+                        const response = await api.get("/auth/me");
+                        console.log("response from /auth/me: ", response);
+
+                        const backendUser = response.data?.user;
+
+                        if (!backendUser?.id) {
+                            throw new Error(
+                                "Invalid backend user response"
+                            );
+                        }
+
+                        setAuthState({
+                            user: backendUser,
+                            firebaseUser,
+                            accessToken: null,
+                        });
+
+                        console.log(
+                            "Google authentication initialized:",
+                            backendUser
+                        );
+
+                        return;
+                    }
+
+                    // Email/password authentication
+                    if (accessToken) {
+                        // Ensure Axios uses the backend JWT.
+                        useAuthStore.setState({
+                            firebaseUser: null,
+                        });
+
+                        const response = await api.get("/auth/me");
+                        const backendUser = response.data?.user;
+
+                        if (!backendUser?.id) {
+                            throw new Error(
+                                "Invalid backend user response"
+                            );
+                        }
+
+                        setAuthState({
+                            user: backendUser,
+                            firebaseUser: null,
+                            accessToken,
+                        });
+
+                        console.log(
+                            "Email authentication initialized:",
+                            backendUser
+                        );
+
+                        return;
+                    }
+
+                    // No authenticated user
                     setAuthState({
                         user: null,
                         firebaseUser: null,
+                        accessToken: null,
                     });
-                    return;
-                }
-
-                try {
-                    const response = await api.get("/auth/me");
-
-                    const backendUser = response.data?.user;
-
-                    if (!backendUser?.id) {
-                        throw new Error("Invalid backend user response");
-                    }
-
-                    setAuthState({
-                        user: backendUser,
-                        firebaseUser,
-                    });
-
-                    console.log("Auth initialized, user:", backendUser);
-                    console.log("Auth initialized, firebaseUser:", firebaseUser);
-
                 } catch (error) {
                     console.error(
                         "Authentication initialization failed:",
                         error
                     );
 
-                    await auth.signOut();
+                    if (firebaseUser) {
+                        await auth.signOut();
+                    }
+
                     setAuthError(error);
                 }
             },
-            async (error) => {
+            (error) => {
                 console.error("Firebase auth state error:", error);
                 setAuthError(error);
             }
         );
 
         return () => unsubscribe();
-    }, [setAuthState, setAuthError]);
+    }, [
+        accessToken,
+        setAuthState,
+        setAuthError,
+        setLoading,
+    ]);
 
     return children;
 }
