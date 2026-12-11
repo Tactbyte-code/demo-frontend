@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ArrowRight,
     ArrowLeft,
@@ -18,22 +19,22 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import BrandPanel from "./BrandPanel";
-import { ErrorAlert, TextField, PasswordToggle, StrengthMeter, PrimaryButton, GoogleIcon } from "./AuthUI";
 import {
-    createUserWithEmailAndPassword,
+    ErrorAlert,
+    TextField,
+    PasswordToggle,
+    StrengthMeter,
+    PrimaryButton,
+    GoogleIcon,
+} from "./AuthUI";
+import {
     signInWithEmailAndPassword,
     signInWithPopup,
-    updateProfile,
-    sendEmailVerification,
-    deleteUser,
-    signOut,
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import { useAuthStore } from "@/store/authStore";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const FRONTEND_URL =
-    process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
 
 const POLL_INTERVAL_MS = 3000;
 const RESEND_COOLDOWN_S = 30;
@@ -66,16 +67,6 @@ const SILENT_GOOGLE_ERRORS = [
     "auth/cancelled-popup-request",
 ];
 
-const STRENGTH_LABELS = ["Too weak", "Weak", "Fair", "Good", "Strong"];
-
-const STRENGTH_COLORS = [
-    "#F0506E",
-    "#F0506E",
-    "#F9A62B",
-    "#9A3DE6",
-    "#7B2CBF",
-];
-
 async function postJson(url, token, body) {
     const response = await fetch(url, {
         method: "POST",
@@ -90,10 +81,13 @@ async function postJson(url, token, body) {
 
     if (!response.ok) {
         const detail = data?.detail;
+
         throw new Error(
             typeof detail === "string"
                 ? detail
-                : "Request failed. Please try again."
+                : detail?.message ||
+                detail?.detail ||
+                "Request failed. Please try again."
         );
     }
 
@@ -130,6 +124,7 @@ export default function LoginModal({
 }) {
     const [mode, setMode] = useState("login");
     const [isOpen, setIsOpen] = useState(true);
+
     // Login
     const [loginEmail, setLoginEmail] = useState("");
     const [loginPassword, setLoginPassword] = useState("");
@@ -153,14 +148,17 @@ export default function LoginModal({
     const [googleLoading, setGoogleLoading] = useState(false);
     const [error, setError] = useState("");
 
-    // Signup verification
-    const [waitingForVerification, setWaitingForVerification] = useState(false);
+    // Signup OTP verification
+    const [waitingForVerification, setWaitingForVerification] =
+        useState(false);
     const [verificationChecking, setVerificationChecking] = useState(false);
     const [resendLoading, setResendLoading] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(0);
+    const [signupOtp, setSignupOtp] = useState("");
+    const [signupSuccess, setSignupSuccess] = useState("");
 
-    const pendingUserRef = useRef(null);
-    const busyRef = useRef(false);
+    // Preserve signup details until OTP verification
+    const [pendingSignup, setPendingSignup] = useState(null);
 
     // Forgot password
     const [showForgot, setShowForgot] = useState(false);
@@ -175,8 +173,14 @@ export default function LoginModal({
     const { name, email, password, confirmPassword } = form;
 
     const busy = loading || googleLoading;
-    const passwordsMatch = confirmPassword.length > 0 && confirmPassword === password;
-    const passwordsMismatch = confirmPassword.length > 0 && confirmPassword !== password;
+
+    const passwordsMatch =
+        confirmPassword.length > 0 &&
+        confirmPassword === password;
+
+    const passwordsMismatch =
+        confirmPassword.length > 0 &&
+        confirmPassword !== password;
 
     const setField = (key) => (event) => {
         setForm((previous) => ({
@@ -185,27 +189,47 @@ export default function LoginModal({
         }));
     };
 
-    const finishAuth = useCallback(
-        async (data) => {
-            // The parent owns guest-report claiming, modal closing,
-            // and post-login navigation.
-            await onLoginSuccess?.(data);
-        },
-        [onLoginSuccess]
-    );
-
     const switchMode = (nextMode) => {
         setError("");
+        setSignupSuccess("");
         setMode(nextMode);
         setShowForgot(false);
         setWaitingForVerification(false);
     };
 
-    // Close on Escape
+    // Close modal
+    const handleClose = useCallback(() => {
+        setIsOpen(false);
+        onClose?.();
+    }, [onClose]);
+
+    const finishAuth = useCallback(
+        async (data, firebaseUser = null) => {
+            const { setAuthState } = useAuthStore.getState();
+
+            setAuthState({
+                user: data.user ?? data,
+                firebaseUser,
+                accessToken: firebaseUser ? null : data.access_token ?? null,
+            });
+
+            // The parent owns guest-report claiming,
+            // modal closing, and post-login navigation.
+            await onLoginSuccess?.(data);
+        },
+        [onLoginSuccess]
+    );
+
     useEffect(() => {
+        if (!isOpen) return;
+
         const handleKeyDown = (event) => {
-            if (event.key === "Escape" && !busy && !waitingForVerification) {
-                onClose?.();
+            if (
+                event.key === "Escape" &&
+                !busy &&
+                !waitingForVerification
+            ) {
+                handleClose();
             }
         };
 
@@ -214,83 +238,52 @@ export default function LoginModal({
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [onClose, busy, waitingForVerification]);
+    }, [handleClose, isOpen, busy, waitingForVerification]);
 
     // ─────────────────────────────────────────────
     // Login
     // ─────────────────────────────────────────────
-
     const handleEmailLogin = async (event) => {
         event.preventDefault();
         setError("");
+        setSignupSuccess("");
         setLoading(true);
 
         try {
-            let user;
-
-            try {
-                const credential = await signInWithEmailAndPassword(
-                    auth,
-                    loginEmail.trim(),
-                    loginPassword
-                );
-
-                user = credential.user;
-            } catch (err) {
-                if (
-                    err?.code === "auth/invalid-credential" ||
-                    err?.code === "auth/wrong-password"
-                ) {
-                    try {
-                        const response = await fetch(
-                            `${API_URL}/auth/check-provider`,
-                            {
-                                method: "POST",
-                                headers: {
-                                    "Content-Type": "application/json",
-                                },
-                                body: JSON.stringify({
-                                    email: loginEmail.trim(),
-                                }),
-                            }
-                        );
-
-                        if (response.ok) {
-                            const result = await response.json();
-
-                            if (result.provider === "google") {
-                                throw new Error(
-                                    "An account with this email already exists using Google Sign-In. Please use Continue with Google."
-                                );
-                            }
-                        }
-                    } catch (providerError) {
-                        if (
-                            providerError.message.includes(
-                                "already exists using Google"
-                            )
-                        ) {
-                            throw providerError;
-                        }
-                    }
+            // Step 1: Check the authentication provider
+            const providerResult = await postJson(
+                `${API_URL}/auth/check-provider`,
+                null,
+                {
+                    email: loginEmail.trim(),
                 }
+            );
 
-                throw err;
+            // Step 2: Handle Google accounts
+            if (providerResult.provider === "google") {
+                throw new Error(
+                    "An account with this email already exists using Google Sign-In. Please use Continue with Google."
+                );
             }
 
-            const token = await user.getIdToken();
+            // Step 3: Allow only email-provider accounts
+            if (providerResult.provider !== "email") {
+                throw new Error(
+                    "No email account was found with this address."
+                );
+            }
 
+            // Step 4: Authenticate through the backend
             const data = await postJson(
                 `${API_URL}/auth/email-login`,
-                token,
+                null,
                 {
-                    firebase_uid: user.uid,
-                    full_name: user.displayName,
                     email: loginEmail.trim(),
                     password: loginPassword,
                 }
             );
 
+            // Step 5: Complete authentication
             await finishAuth(data);
         } catch (err) {
             setError(getFriendlyError(err));
@@ -302,9 +295,9 @@ export default function LoginModal({
     // ─────────────────────────────────────────────
     // Google login / signup
     // ─────────────────────────────────────────────
-
     const handleGoogleAuth = async () => {
         setError("");
+        setSignupSuccess("");
         setGoogleLoading(true);
 
         try {
@@ -323,16 +316,7 @@ export default function LoginModal({
                 }
             );
 
-            console.log("google login data: ", data);
-
-            // Save both backend and Firebase user objects
-            setAuthState({
-                user: data,
-                firebaseUser,
-            });
-
-            await finishAuth(data);
-
+            await finishAuth(data, firebaseUser);
         } catch (err) {
             if (!SILENT_GOOGLE_ERRORS.includes(err?.code)) {
                 setError(getFriendlyError(err));
@@ -343,18 +327,25 @@ export default function LoginModal({
     };
 
     // ─────────────────────────────────────────────
-    // Signup
+    // Signup - Request OTP
     // ─────────────────────────────────────────────
 
     const handleSignup = async (event) => {
         event.preventDefault();
+
         setError("");
+        setSignupSuccess("");
 
         const trimmedName = name.trim();
         const trimmedEmail = email.trim();
 
         if (!trimmedName) {
             setError("Please enter your full name.");
+            return;
+        }
+
+        if (!trimmedEmail) {
+            setError("Please enter your email address.");
             return;
         }
 
@@ -373,29 +364,25 @@ export default function LoginModal({
         setLoading(true);
 
         try {
-            const { user } = await createUserWithEmailAndPassword(
-                auth,
-                trimmedEmail,
-                password
+            const data = await postJson(
+                `${API_URL}/auth/signup/send-otp`,
+                null,
+                {
+                    email: trimmedEmail,
+                }
             );
 
-            await updateProfile(user, {
-                displayName: trimmedName,
-            });
-
-            await sendEmailVerification(user, {
-                url: `${FRONTEND_URL}/onboarding`,
-            });
-
-            pendingUserRef.current = {
-                firebase_uid: user.uid,
+            setPendingSignup({
                 full_name: trimmedName,
                 email: trimmedEmail,
                 password,
-            };
+            });
 
-            busyRef.current = false;
+            setSignupOtp("");
             setWaitingForVerification(true);
+            setResendCooldown(
+                data?.resend_after || RESEND_COOLDOWN_S
+            );
         } catch (err) {
             setError(getFriendlyError(err));
         } finally {
@@ -404,74 +391,137 @@ export default function LoginModal({
     };
 
     // ─────────────────────────────────────────────
-    // Email verification polling
+    // Signup - Verify OTP and create account
     // ─────────────────────────────────────────────
 
-    const checkVerification = useCallback(async () => {
-        if (busyRef.current) return;
+    const handleVerifySignupOtp = async (event) => {
+        event.preventDefault();
 
-        const user = auth.currentUser;
+        setError("");
 
-        if (!user || !pendingUserRef.current) return;
+        if (!pendingSignup) {
+            setError("Signup session expired. Please start again.");
+            setWaitingForVerification(false);
+            return;
+        }
 
-        busyRef.current = true;
+        if (signupOtp.length !== 6) {
+            setError("Please enter the complete 6-digit OTP.");
+            return;
+        }
+
+        setVerificationChecking(true);
+        setLoading(true);
 
         try {
-            await user.reload();
-
-            if (!auth.currentUser?.emailVerified) {
-                busyRef.current = false;
-                return;
-            }
-
-            setVerificationChecking(true);
-
-            const freshToken = await auth.currentUser.getIdToken(true);
-
             const data = await postJson(
-                `${API_URL}/auth/email-signup`,
-                freshToken,
-                pendingUserRef.current
+                `${API_URL}/auth/signup/verify-otp`,
+                null,
+                {
+                    email: pendingSignup.email,
+                    otp: signupOtp,
+                    full_name: pendingSignup.full_name,
+                    password: pendingSignup.password,
+                }
             );
 
-            pendingUserRef.current = null;
+            // Account successfully created.
+            const verifiedEmail = pendingSignup.email;
 
-            await finishAuth(data);
-        } catch (err) {
-            busyRef.current = false;
-            setError(
-                err.message ||
-                "Something went wrong after email verification."
-            );
+            setPendingSignup(null);
             setWaitingForVerification(false);
+            setSignupOtp("");
+            setResendCooldown(0);
+
+            setLoginEmail(verifiedEmail);
+            setLoginPassword("");
+
+            setForm({
+                name: "",
+                email: "",
+                password: "",
+                confirmPassword: "",
+            });
+
+            setShowSignupPassword(false);
+            setShowConfirmPassword(false);
+
+            setMode("login");
+
+            setSignupSuccess(
+                "Your account has been created successfully. Please sign in."
+            );
+        } catch (err) {
+            setError(getFriendlyError(err));
+        } finally {
+            setLoading(false);
             setVerificationChecking(false);
         }
-    }, [finishAuth]);
+    };
 
-    useEffect(() => {
-        if (!waitingForVerification) return;
+    // ─────────────────────────────────────────────
+    // Signup - Resend OTP
+    // ─────────────────────────────────────────────
 
-        const intervalId = setInterval(
-            checkVerification,
-            POLL_INTERVAL_MS
-        );
+    const handleResendVerification = async () => {
+        if (!pendingSignup || resendCooldown > 0 || resendLoading) {
+            return;
+        }
 
-        const handleVisibility = () => {
-            if (document.visibilityState === "visible") {
-                checkVerification();
-            }
-        };
+        setError("");
+        setResendLoading(true);
 
-        document.addEventListener("visibilitychange", handleVisibility);
-
-        return () => {
-            clearInterval(intervalId);
-            document.removeEventListener(
-                "visibilitychange",
-                handleVisibility
+        try {
+            const data = await postJson(
+                `${API_URL}/auth/signup/send-otp`,
+                null,
+                {
+                    email: pendingSignup.email,
+                }
             );
-        };
-    }, [waitingForVerification, checkVerification]);
+
+            setSignupOtp("");
+
+            setResendCooldown(
+                data?.resend_after || RESEND_COOLDOWN_S
+            );
+        } catch (err) {
+            setError(getFriendlyError(err));
+        } finally {
+            setResendLoading(false);
+        }
+    };
+
+    // ─────────────────────────────────────────────
+    // Signup - Start over
+    // ─────────────────────────────────────────────
+
+    const handleStartOver = () => {
+        setError("");
+        setSignupSuccess("");
+
+        setWaitingForVerification(false);
+        setVerificationChecking(false);
+        setSignupOtp("");
+        setResendCooldown(0);
+        setPendingSignup(null);
+
+        setForm({
+            name: "",
+            email: "",
+            password: "",
+            confirmPassword: "",
+        });
+
+        setShowSignupPassword(false);
+        setShowConfirmPassword(false);
+
+        setMode("signup");
+    };
+
+    // ─────────────────────────────────────────────
+    // OTP resend cooldown
+    // ─────────────────────────────────────────────
 
     useEffect(() => {
         if (resendCooldown <= 0) return;
@@ -482,54 +532,6 @@ export default function LoginModal({
 
         return () => clearTimeout(timeoutId);
     }, [resendCooldown]);
-
-    const handleResendVerification = async () => {
-        if (!auth.currentUser || resendCooldown > 0) return;
-
-        setError("");
-        setResendLoading(true);
-
-        try {
-            await sendEmailVerification(auth.currentUser, {
-                url: `${FRONTEND_URL}/onboarding`,
-            });
-
-            setResendCooldown(RESEND_COOLDOWN_S);
-        } catch (err) {
-            setError(getFriendlyError(err));
-        } finally {
-            setResendLoading(false);
-        }
-    };
-
-    const handleStartOver = async () => {
-        setError("");
-        setWaitingForVerification(false);
-        setVerificationChecking(false);
-        pendingUserRef.current = null;
-
-        const user = auth.currentUser;
-
-        if (!user) {
-            setMode("signup");
-            return;
-        }
-
-        try {
-            await deleteUser(user);
-        } catch {
-            await signOut(auth).catch(() => { });
-        }
-
-        setForm({
-            name: "",
-            email: "",
-            password: "",
-            confirmPassword: "",
-        });
-
-        setMode("signup");
-    };
 
     // ─────────────────────────────────────────────
     // Forgot password
@@ -549,17 +551,56 @@ export default function LoginModal({
 
     const handleSendOTP = async (event) => {
         event.preventDefault();
+
         setError("");
+        setSignupSuccess("");
         setLoading(true);
 
         try {
+            // Step 1: Check the authentication provider
+            const providerResult = await postJson(
+                `${API_URL}/auth/check-provider`,
+                null,
+                {
+                    email: forgotEmail.trim(),
+                }
+            );
+
+            // Step 2: Handle Google accounts
+            if (providerResult.provider === "google") {
+                setShowForgot(false);
+                setForgotStep(FORGOT_STEPS.EMAIL);
+
+                setLoginEmail(forgotEmail.trim());
+                setLoginPassword("");
+
+                setError(
+                    "This email is registered using Google Sign-In. Please use Continue with Google to access your account."
+                );
+
+                return;
+            }
+
+            // Step 3: Allow only email-provider accounts
+            if (providerResult.provider !== "email") {
+                setError(
+                    "No email account was found with this address."
+                );
+                return;
+            }
+
+            // Step 4: Send forgot-password OTP
             await postJson(
                 `${API_URL}/auth/forgot-password`,
                 null,
-                { email: forgotEmail.trim() }
+                {
+                    email: forgotEmail.trim(),
+                }
             );
 
+            // Step 5: Proceed to OTP verification
             setForgotStep(FORGOT_STEPS.OTP);
+
         } catch (err) {
             setError(getFriendlyError(err));
         } finally {
@@ -569,6 +610,7 @@ export default function LoginModal({
 
     const handleVerifyOTP = async (event) => {
         event.preventDefault();
+
         setError("");
         setLoading(true);
 
@@ -593,6 +635,7 @@ export default function LoginModal({
 
     const handleResetPassword = async (event) => {
         event.preventDefault();
+
         setError("");
 
         if (newPassword !== confirmNewPassword) {
@@ -624,6 +667,10 @@ export default function LoginModal({
         confirmNewPassword.length > 0 &&
         newPassword !== confirmNewPassword;
 
+    // ─────────────────────────────────────────────
+    // Modal title
+    // ─────────────────────────────────────────────
+
     const modalTitle = waitingForVerification
         ? "Verify your email"
         : showForgot
@@ -632,28 +679,6 @@ export default function LoginModal({
                 ? "Create your account"
                 : "Welcome back";
 
-    const handleClose = useCallback(() => {
-        setIsOpen(false);
-        onClose?.();
-    }, [onClose]);
-
-    // Close on Escape
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleKeyDown = (event) => {
-            if (event.key === "Escape") {
-                handleClose();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [handleClose, isOpen]);
-
     if (!isOpen) return null;
 
     return (
@@ -661,7 +686,9 @@ export default function LoginModal({
             className="fixed inset-0 z-100 flex items-center justify-center overflow-hidden bg-black/70 p-3 backdrop-blur-md sm:p-5"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
-                    handleClose();
+                    if (!busy && !waitingForVerification) {
+                        handleClose();
+                    }
                 }
             }}
         >
@@ -698,8 +725,9 @@ export default function LoginModal({
                 />
 
                 {/* Right form panel */}
-                <main className="relative flex min-h-0 h-full flex-col justify-center overflow-y-auto bg-white px-5 py-4 text-slate-900 sm:px-7 sm:py-5 lg:overflow-hidden lg:px-8 lg:py-4">
+                <main className="relative flex h-full min-h-0 flex-col justify-center overflow-y-auto bg-white px-5 py-4 text-slate-900 sm:px-7 sm:py-5 lg:overflow-hidden lg:px-8 lg:py-4">
                     <div className="relative z-10 mx-auto w-full max-w-[420px] py-0.5">
+
                         {/* Mobile brand */}
                         <div className="mb-5 flex items-center gap-2 lg:hidden">
                             <div className="relative h-10 w-10">
@@ -718,7 +746,11 @@ export default function LoginModal({
                         </div>
 
                         <AnimatePresence mode="wait" initial={false}>
-                            {/* ── Email verification ── */}
+
+                            {/* ─────────────────────────── */}
+                            {/* Email OTP verification */}
+                            {/* ─────────────────────────── */}
+
                             {waitingForVerification ? (
                                 <motion.section
                                     key="verification"
@@ -730,56 +762,80 @@ export default function LoginModal({
                                     <div className="mb-5">
                                         <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10">
                                             {verificationChecking ? (
-                                                <Loader2 className="h-7 w-7 animate-spin text-violet-300" />
+                                                <Loader2 className="h-7 w-7 animate-spin text-violet-600" />
                                             ) : (
-                                                <MailCheck className="h-7 w-7 text-violet-300" />
+                                                <MailCheck className="h-7 w-7 text-violet-600" />
                                             )}
                                         </div>
 
                                         <h2 className="text-3xl font-extrabold tracking-tight">
                                             {verificationChecking
-                                                ? "Completing signup…"
-                                                : "Check your email"}
+                                                ? "Creating your account..."
+                                                : "Verify your email"}
                                         </h2>
 
                                         <p className="mt-2 text-sm leading-6 text-slate-500">
                                             {verificationChecking
-                                                ? "Email verified. Setting up your account…"
-                                                : "We sent a verification link to"}
+                                                ? "Your OTP is verified. We're setting up your account..."
+                                                : "We've sent a 6-digit verification code to"}
                                         </p>
 
                                         {!verificationChecking && (
-                                            <p className="mt-1 break-all text-sm font-bold text-violet-300">
-                                                {email}
+                                            <p className="mt-1 break-all text-sm font-bold text-violet-700">
+                                                {pendingSignup?.email}
                                             </p>
                                         )}
                                     </div>
 
-                                    <AnimatePresence>
-                                        <ErrorAlert message={error} />
-                                    </AnimatePresence>
+                                    <ErrorAlert message={error} />
 
                                     {!verificationChecking && (
                                         <>
-                                            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                            <form
+                                                onSubmit={handleVerifySignupOtp}
+                                                className="mt-5 space-y-4"
+                                            >
+                                                <TextField
+                                                    id="signup-otp"
+                                                    label="6-digit verification code"
+                                                    icon={KeyRound}
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="one-time-code"
+                                                    maxLength={6}
+                                                    placeholder="______"
+                                                    value={signupOtp}
+                                                    onChange={(event) =>
+                                                        setSignupOtp(
+                                                            event.target.value
+                                                                .replace(/\D/g, "")
+                                                                .slice(0, 6)
+                                                        )
+                                                    }
+                                                />
+
+                                                <PrimaryButton
+                                                    type="submit"
+                                                    loading={loading}
+                                                    disabled={
+                                                        signupOtp.length !== 6 ||
+                                                        loading
+                                                    }
+                                                >
+                                                    Verify and create account
+                                                    <ArrowRight size={17} />
+                                                </PrimaryButton>
+                                            </form>
+
+                                            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
                                                 <p className="text-sm leading-6 text-slate-600">
-                                                    Click the verification link in
-                                                    your email, then return to
-                                                    this tab. We&apos;ll continue
-                                                    automatically once your
-                                                    email is verified.
+                                                    Enter the verification code
+                                                    sent to your email. The code
+                                                    expires after 10 minutes.
                                                 </p>
                                             </div>
 
-                                            <div
-                                                className="mt-5 flex items-center gap-2 text-xs font-medium text-slate-500"
-                                                role="status"
-                                            >
-                                                <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-300" />
-                                                Waiting for verification…
-                                            </div>
-
-                                            <div className="mt-6 flex flex-col items-center gap-3">
+                                            <div className="mt-5 flex flex-col items-center gap-3">
                                                 <button
                                                     type="button"
                                                     onClick={handleResendVerification}
@@ -798,8 +854,8 @@ export default function LoginModal({
                                                     )}
 
                                                     {resendCooldown > 0
-                                                        ? `Email sent — resend in ${resendCooldown}s`
-                                                        : "Resend verification email"}
+                                                        ? `Resend code in ${resendCooldown}s`
+                                                        : "Resend verification code"}
                                                 </button>
 
                                                 <button
@@ -808,14 +864,19 @@ export default function LoginModal({
                                                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-slate-900"
                                                 >
                                                     <ArrowLeft size={13} />
-                                                    Wrong email? Start over
+                                                    Change signup details
                                                 </button>
                                             </div>
                                         </>
                                     )}
                                 </motion.section>
+
                             ) : showForgot ? (
-                                /* ── Forgot password ── */
+
+                                /* ─────────────────────────── */
+                                /* Forgot password */
+                                /* ─────────────────────────── */
+
                                 <motion.section
                                     key={`forgot-${forgotStep}`}
                                     initial={{ opacity: 0, x: 18 }}
@@ -925,10 +986,9 @@ export default function LoginModal({
                                                         value={otp}
                                                         onChange={(event) =>
                                                             setOtp(
-                                                                event.target.value.replace(
-                                                                    /\D/g,
-                                                                    ""
-                                                                )
+                                                                event.target.value
+                                                                    .replace(/\D/g, "")
+                                                                    .slice(0, 6)
                                                             )
                                                         }
                                                     />
@@ -1010,7 +1070,7 @@ export default function LoginModal({
 
                                                     {passwordsResetMismatch && (
                                                         <p className="text-xs font-semibold text-rose-600">
-                                                            Passwords don&apos;t match.
+                                                            Passwords don't match.
                                                         </p>
                                                     )}
 
@@ -1031,8 +1091,13 @@ export default function LoginModal({
                                         </>
                                     )}
                                 </motion.section>
+
                             ) : (
-                                /* ── Login / Signup ── */
+
+                                /* ─────────────────────────── */
+                                /* Login / Signup */
+                                /* ─────────────────────────── */
+
                                 <motion.section
                                     key={mode}
                                     initial={{ opacity: 0, x: 18 }}
@@ -1042,7 +1107,9 @@ export default function LoginModal({
                                 >
                                     <div className="mb-3">
                                         <h2 className="text-2xl font-bold tracking-tight sm:text-[28px]">
-                                            {mode === "login" ? "Welcome back" : "Create your account"}
+                                            {mode === "login"
+                                                ? "Welcome back"
+                                                : "Create your account"}
                                         </h2>
 
                                         <p className="mt-1.5 text-[13px] leading-5 text-slate-500">
@@ -1052,26 +1119,45 @@ export default function LoginModal({
                                         </p>
                                     </div>
 
+                                    {signupSuccess && mode === "login" && (
+                                        <div
+                                            className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700"
+                                            role="status"
+                                        >
+                                            <div className="flex items-start gap-2">
+                                                <CheckCircle2
+                                                    size={17}
+                                                    className="mt-0.5 shrink-0"
+                                                />
+                                                <span>{signupSuccess}</span>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <ErrorAlert message={error} />
 
                                     <button
                                         type="button"
                                         onClick={handleGoogleAuth}
                                         disabled={busy}
-                                        className="mt-3 flex h-10 w-full items-center justify-center gap-3 rounded-md border border-[#747775] bg-white px-4 text-sm font-medium tracking-[0.1px] text-[#1f1f1f] shadow-sm transition hover:bg-[#f8faff] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/20 disabled:cursor-not-allowed disabled:opacity-50"                                    >
+                                        className="mt-3 flex h-10 w-full items-center justify-center gap-3 rounded-md border border-[#747775] bg-white px-4 text-sm font-medium tracking-[0.1px] text-[#1f1f1f] shadow-sm transition hover:bg-[#f8faff] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
                                         {googleLoading ? (
                                             <Loader2 className="h-5 w-5 animate-spin" />
                                         ) : (
                                             <GoogleIcon />
                                         )}
+
                                         Continue with Google
                                     </button>
 
                                     <div className="my-4 flex items-center gap-4">
                                         <div className="h-px flex-1 bg-slate-200" />
+
                                         <span className="text-[11px] font-semibold tracking-wide text-slate-400">
                                             OR CONTINUE WITH EMAIL
                                         </span>
+
                                         <div className="h-px flex-1 bg-slate-200" />
                                     </div>
 
@@ -1268,7 +1354,7 @@ export default function LoginModal({
 
                                                     {passwordsMismatch && (
                                                         <p className="mt-1.5 text-xs font-semibold text-rose-600">
-                                                            Passwords don&apos;t match.
+                                                            Passwords don't match.
                                                         </p>
                                                     )}
                                                 </div>
@@ -1312,9 +1398,11 @@ export default function LoginModal({
                                         </>
                                     )}
 
-                                    <p className="mt-3 text-center text-[13px] text-slate-500">                                        {mode === "login"
-                                        ? "Don't have an account?"
-                                        : "Already have an account?"}{" "}
+                                    <p className="mt-3 text-center text-[13px] text-slate-500">
+                                        {mode === "login"
+                                            ? "Don't have an account?"
+                                            : "Already have an account?"}{" "}
+
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -1336,7 +1424,10 @@ export default function LoginModal({
                         </AnimatePresence>
 
                         <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-medium text-slate-400">
-                            <ShieldCheck size={14} className="text-violet-300" />
+                            <ShieldCheck
+                                size={14}
+                                className="text-violet-300"
+                            />
                             Your data is encrypted in transit
                         </div>
                     </div>

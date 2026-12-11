@@ -20,7 +20,6 @@ export async function getToken({
     return await firebaseUser.getIdToken(forceRefresh);
 }
 
-
 // 1. For guest-compatible analysis requests:
 // const token = await getToken();
 // const headers = {};
