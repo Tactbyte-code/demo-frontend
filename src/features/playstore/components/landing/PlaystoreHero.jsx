@@ -19,6 +19,8 @@ import { initializeGuestSession } from "@/lib/api/guest";
 import LoginModal from "@/components/auth/loginModal/LoginModal";
 import PlaystoreAnalysisProgress from "../workspace/analysis/PlaystoreAnalysisProgress";
 import { scrollToSection } from "@/lib/scrollToSection";
+import { getAuthToken } from "@/lib/getAuthToken";
+import { useAuthStore } from "@/store/authStore";
 
 const steps = [
     {
@@ -189,6 +191,9 @@ const PlaystoreHero = () => {
     const [activeQueryIsGuest, setActiveQueryIsGuest] = useState(false);
 
     const getCredits = useCreditStore((state) => state.getCredits);
+    const { firebaseUser, accessToken } = useAuthStore.getState();
+
+    console.log("access token: ", accessToken);
 
     const handleUrlChange = (e) => {
         setAppUrl(e.target.value);
@@ -199,7 +204,7 @@ const PlaystoreHero = () => {
     };
 
     const submitAnalysis = async (appId) => {
-        const token = await getToken();
+        const token = await getAuthToken();
 
         // Authenticated users must have sufficient credits.
         if (token) {
@@ -276,7 +281,7 @@ const PlaystoreHero = () => {
             setError("");
             setIsSubmitting(true);
 
-            const token = await getToken();
+            const token = await getAuthToken();
 
             if (!token) {
                 const guestSession = await initializeGuestSession();

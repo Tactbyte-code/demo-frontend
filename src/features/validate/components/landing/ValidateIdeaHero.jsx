@@ -37,6 +37,7 @@ import ValidateAnalysisProgress from "../workspace/analysis/ValidateAnalysisProg
 import { scrollToSection } from "@/lib/scrollToSection";
 import ValidateReportPreview from "../workspace/analysis/ValidateReportPreview";
 import CreditPurchaseModal from "@/components/credits/CreditPurchaseModal";
+import { getAuthToken } from "@/lib/getAuthToken";
 
 const POLL_INTERVAL_MS = 3000;
 const SMOOTH_EASE = [0.22, 1, 0.36, 1];
@@ -159,7 +160,7 @@ const ValidateIdeaHero = () => {
             setError("");
             setIsSubmitting(true);
 
-            const token = await getToken();
+            const token = await getAuthToken();
 
             // Authenticated users must have at least 66 credits.
             if (token) {

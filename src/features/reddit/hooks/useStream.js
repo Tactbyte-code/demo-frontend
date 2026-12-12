@@ -1,4 +1,4 @@
-import { getToken } from "@/lib/getToken";
+import { getAuthToken } from "@/lib/getAuthToken";
 import { FAILURE_MESSAGES } from "@/utils/reddit/constants";
 
 export function useStreamLabel(sources) {
@@ -41,9 +41,8 @@ export async function streamRequest({
     onFetchPosts,
     onChunk,
 }) {
-    const token = await getToken();
+    const token = await getAuthToken();
 
-    // Only send Firebase Authorization for authenticated users.
     const headers = {};
 
     if (token) {
@@ -89,6 +88,7 @@ export async function streamRequest({
                 if (data.status) onStatus(data.status);
                 if (data.answer) onAnswer(data.answer);
                 if (data.failure_reason) onFailureReason(data.failure_reason);
+
                 if (data.failed_at_step) {
                     onFailedAtStep?.(data.failed_at_step);
                 }
