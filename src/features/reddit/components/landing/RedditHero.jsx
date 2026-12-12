@@ -23,6 +23,7 @@ import LoginModal from "@/components/auth/loginModal/LoginModal";
 import RedditAnalysisProgress from "../workspace/analysis/RedditAnalysisProgress";
 import RedditReportPreview from "../workspace/analysis/RedditReportPreview";
 import { scrollToSection } from "@/lib/scrollToSection";
+import { getAuthToken } from "@/lib/getAuthToken";
 
 const insights = [
     {
@@ -138,11 +139,11 @@ export default function RedditHero() {
             setError("");
             setIsSubmitting(true);
 
-            const token = await getToken();
+            const token = await getAuthToken();
 
             if (!token) {
                 const guestSession = await initializeGuestSession();
-                console.log('guest session: ', guestSession);
+                console.log("guest session: ", guestSession);
 
                 if (guestSession?.guest_session_created === false) {
                     setPendingQuery(trimmedQuery);
